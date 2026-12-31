@@ -1000,6 +1000,69 @@ THE SOFTWARE.
     #camp-hp-box>.bar-track{max-width:50px}
     .overlay{align-items:safe center}
     @media(max-height:470px){#overlay-pause .card{padding:10px 15px}#overlay-pause .eyebrow{display:none}#overlay-pause .desc{margin:6px auto}#overlay-pause .level-btn{padding:4px 8px}#overlay-pause .primary-btn{padding:8px}#overlay-pause h2{font-size:20px}}
+    /* North-up mini-map and field map */
+    #map-open{display:flex;position:relative;flex-direction:column;align-items:center;cursor:pointer;pointer-events:auto;touch-action:manipulation;padding:0;border:0;color:#ffe1a5;background:transparent;border-radius:26px}
+    #map-open #mini-radar{border:1px solid #ecce8c99;background:#0c1d2dea;box-shadow:0 3px 15px #07152255}
+    #map-open:hover #mini-radar{border-color:#ffdb91}
+    .map-caption{display:flex;gap:5px;align-items:center;justify-content:center;position:relative;margin-top:3px;background:#0c1d2df2;border:1px solid #e5c58e91;border-radius:15px;font-size:12px;padding:4px 9px;font-weight:700;line-height:1.35}
+    .map-caption kbd{font:11px Arial;color:#b1c6d8}
+    #home-guide{pointer-events:auto;position:absolute;top:calc(100% + 5px);right:0;white-space:nowrap;background:#152332f5;border:1px solid #efc87e;color:#ffe4ab;border-radius:10px;font-size:12px;font-weight:700;padding:7px 10px;box-shadow:0 3px 12px #04132255}
+    #home-guide span{display:block;font-weight:500;font-size:11px;color:#e4edf8;margin-top:2px}
+    #forest-map{--edge:#b9d8ea32;position:fixed;box-sizing:border-box;padding:20px 24px 24px;width:min(94vw,820px);max-width:96vw;max-height:95vh;max-height:95dvh;border:1px solid #c9b08191;border-radius:22px;color:#f1f6f6;background:radial-gradient(ellipse at 28% 44%,#1c3941,transparent 65%),#0d1e30;box-shadow:0 18px 80px #03080f85;overscroll-behavior:contain;touch-action:pan-y;overflow:auto}
+    #forest-map::backdrop{background:#061220ba;backdrop-filter:blur(5px)}
+    .atlas-heading{display:flex;align-items:center;gap:12px;padding-bottom:15px;border-bottom:1px solid var(--edge);color:#f6d393}
+    #map-title{font:700 22px/1.3 "Songti SC","Noto Serif CJK SC",serif;color:#fff1d6;letter-spacing:.08em;margin:0}
+    #map-day{font-size:13px;letter-spacing:.04em;color:#bbd0df}
+    #map-close{margin-left:auto;flex:none;width:36px;height:36px;cursor:pointer;background:#ffffff0b;color:#deebf4;border:1px solid var(--edge);border-radius:50%;font-size:17px}
+    #map-close:hover{background:#ffffff24}
+    .atlas-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(212px,32%);align-items:center;gap:22px;padding-top:18px}
+    #atlas{display:block;width:min(100%,calc(94dvh - 125px));height:auto;aspect-ratio:1;margin:auto}
+    .map-notes{display:flex;flex-direction:column;gap:20px;align-items:stretch}
+    .atlas-legend,.atlas-legend span{display:flex;align-items:center;gap:8px}
+    .atlas-legend{gap:20px;font-size:14px}
+    .player-symbol{width:15px;height:17px;background:#69e2ff;clip-path:polygon(50% 0,100% 100%,50% 77%,0 100%)}
+    .camp-symbol{width:16px;height:16px;border:1px solid #ffbd63;background:radial-gradient(circle,#ffb253 38%,#ffa94422 45%);border-radius:50%}
+    .map-status{padding:18px 0;border-block:1px solid var(--edge)}
+    #map-position{font:700 21px/1.45 "Songti SC","Noto Serif CJK SC",serif;color:#ffda93}
+    #map-bearing,.map-help{font-size:14px;color:#c2d7e5;margin:0;line-height:1.7}
+    #map-bearing{margin:6px 0 0;white-space:pre-line;color:#e4eff7;font-variant-numeric:tabular-nums}
+    .map-notes small{color:#9ab3c6;font-size:12px;text-align:center;margin-top:-10px}
+    #map-action{font-size:15px;padding:13px 6px}
+    @media(hover:none),(max-width:700px){.map-caption kbd{display:none}.map-caption{font-size:11px;padding:3px 8px}}
+    @media(max-width:675px) and (orientation:portrait){
+      #forest-map{padding:13px 16px 16px;border-radius:17px}
+      .atlas-heading{gap:8px;padding-bottom:10px}#map-title{font-size:18px}#map-day{font-size:11px}
+      .atlas-body{grid-template-columns:1fr;gap:8px;padding-top:8px}
+      #atlas{width:min(100%,max(220px,calc(94dvh - 306px)))}
+      .map-notes{gap:11px;text-align:center}.atlas-legend{justify-content:center;font-size:13px}
+      .map-status{padding:9px 0}.map-notes small{margin-top:-4px}
+      #map-position{font-size:18px}#map-bearing{font-size:13px;margin-top:2px;line-height:1.5}
+      .map-help{font-size:12px}.map-notes small{font-size:11px}#map-action{padding:11px 5px}
+    }
+    @media(max-height:510px) and (orientation:landscape){
+      #forest-map{padding:8px 14px 11px;width:min(94vw,680px)}
+      .atlas-heading{padding-bottom:5px}.atlas-body{padding-top:5px;gap:12px;grid-template-columns:minmax(0,1fr) minmax(193px,39%)}
+      #map-title{font-size:17px}#atlas{width:min(100%,calc(94dvh - 70px))}
+      .map-notes{gap:8px}.map-status{padding:6px 0}#map-position{font-size:17px}
+      #map-bearing,.map-help,.atlas-legend{font-size:12px;line-height:1.5}
+      .map-notes small{margin-top:0;font-size:10px}#map-action{padding:8px;font-size:14px}
+      #home-guide{font-size:11px;padding:4px 7px}#home-guide span{font-size:10px}
+    }
+    @media(max-width:675px) and (orientation:portrait){
+      #atlas{width:min(100%,max(205px,calc(94dvh - 327px)))}
+    }
+    @media(orientation:portrait) and (max-height:680px){
+      #forest-map{padding:8px 12px}
+      .atlas-heading{padding-bottom:6px}
+      .map-help{display:none}
+      .atlas-body{padding-top:3px;gap:4px}
+      .map-notes{gap:8px}
+      #atlas{width:min(100%,max(193px,calc(94dvh - 252px)))}
+    }
+    @media(max-width:345px){
+      #home-guide{padding:5px 6px;font-size:11px}
+      #home-guide span{font-size:10px}
+    }
   </style>
 </head>
 <body>
@@ -1111,7 +1174,11 @@ THE SOFTWARE.
           <button class="icon-btn" id="btn-pause" title="暂停 (P)" aria-label="暂停">⏸</button>
           <button class="icon-btn" id="btn-restart" title="刷新重玩本关 (R)" aria-label="刷新重玩本关">↻</button>
         </div>
-        <canvas id="mini-radar" width="96" height="96"></canvas>
+        <button type="button" id="map-open" aria-label="打开松林地图" title="查看地图与回营路线 (M)" aria-haspopup="dialog">
+          <canvas id="mini-radar" width="240" height="240"></canvas>
+          <span class="map-caption"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>地图 <kbd>M</kbd></span>
+          <span id="home-guide" hidden></span>
+        </button>
       </div>
     </div>
 
@@ -1133,7 +1200,7 @@ THE SOFTWARE.
         <div id="joystick-knob">🐾</div>
       </div>
 
-      <div class="key-hint">WASD 移动　·　拖动转向　·　Shift 潜伏　·　空格 扑击　·　J 爪击　·　E 嗅闻</div>
+      <div class="key-hint">M 地图　·　WASD 移动　·　拖动转向　·　Shift 潜伏　·　空格 扑击　·　J 爪击　·　E 嗅闻</div>
 
       <div class="actions">
         <button class="act-btn" id="btn-sniff" aria-label="嗅闻">
@@ -1173,20 +1240,42 @@ THE SOFTWARE.
       <p>用左下摇杆或 WASD 移动，拖动画面转头。嗅闻（E）找到金色踪迹，按住潜伏（Shift）接近，再朝猎物扑击（空格）。</p>
       <p>田鼠 +10　知更鸟 +15　野兔 +25</p>
       <h3>带猎物回营</h3>
-      <p>一次最多携带 5 只。跟着雷达橙点返回金色营地圈，自动交付猎物、恢复生命和体温。暴风雪中雷达只显示你和营地。</p>
+      <p>点击右上角小地图或按 M 查看全图。上北下南，左西右东。蓝色箭头表示你的位置与朝向，橙点是营地。迷路时开启回营指引，跟随金色箭头走。</p><p>一次最多携带 5 只猎物。进入营地圈即可交付猎物、恢复生命和体温。暴风雪中雷达只显示你和营地。</p>
       <h3>守卫族群</h3>
       <p>正对敌人爪击（J）。击败红狐 +20，棕熊 +35。通过派遣（C）安排族猫捕猎或巡逻。红狐闯入营地后会破坏营地，听到警报请赶回支援。</p>
       <p>点击关卡名或按 P 暂停。按 R 重开本关。达标后可连点两次“提前结束”通关。</p>
       <form method="dialog"><button class="primary-btn">返回选关</button></form>
     </dialog>
 
+    <dialog id="forest-map" aria-labelledby="map-title">
+      <header class="atlas-heading">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" width="24" height="24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg>
+        <h2 id="map-title">松林地图</h2>
+        <span id="map-day"></span>
+        <button id="map-close" type="button" aria-label="关闭地图" title="关闭地图 (M / Esc)">✕</button>
+      </header>
+      <div class="atlas-body">
+        <canvas id="atlas" width="1100" height="1100" role="img" aria-label="上北下南，左西右东。蓝色箭头表示你的位置和朝向，橙色圆圈表示营地。"></canvas>
+        <section class="map-notes">
+          <div class="atlas-legend"><span><i class="player-symbol"></i>你的位置</span><span><i class="camp-symbol"></i>营地</span></div>
+          <div class="map-status">
+            <strong id="map-position"></strong>
+            <p id="map-bearing"></p>
+          </div>
+          <p class="map-help">上北下南，左西右东。蓝色箭头指向你面朝的方向。</p>
+          <button id="map-action" type="button" class="primary-btn"></button>
+          <small>查看地图时，游戏已暂停</small>
+        </section>
+      </div>
+    </dialog>
     <!-- Pause Overlay -->
     <div class="overlay hidden" id="overlay-pause">
       <div class="card">
         <div class="eyebrow">PAUSED</div>
         <h2>已暂停</h2>
         <p class="desc" id="pause-desc">微风轻拂，Webstar 正伏在花草间竖起耳朵警戒着四周。</p>
-        <button class="primary-btn" id="btn-resume">继续狩猎</button>
+        <div class="secondary-row"><button class="primary-btn" style="flex:1" id="btn-resume">继续狩猎</button>
+          <button type="button" class="secondary-btn" style="flex:.65" id="pause-map">查看地图</button></div>
         <div class="level-label">直接切换关卡</div>
         <div class="level-picker" id="pause-level-picker">
 
@@ -2893,6 +2982,7 @@ THE SOFTWARE.
       }
 
       function startDay(idx, keepLives = false) {
+        endGuidance();
         dayIdx = idx;
         const cfg = DAYS[dayIdx];
         dayTimeLeft = cfg.duration;
@@ -3138,83 +3228,287 @@ THE SOFTWARE.
         }
       }
 
-      function drawRadar() {
-        const w = radarCanvas.width, h = radarCanvas.height;
-        const cx = w / 2, cy = h / 2, r = w / 2 - 4;
-        radarCtx.clearRect(0, 0, w, h);
+      // World +X is east, -Z is north. Neither map rotates with the camera.
+      const mapDialog=document.getElementById('forest-map');
+      const mapOpen=document.getElementById('map-open');
+      const atlas=document.getElementById('atlas');
+      const homeGuide=document.getElementById('home-guide');
+      const mapAction=document.getElementById('map-action');
+      const compassNames=['北','东北','东','东南','南','西南','西','西北'];
+      const tauMap=2*Math.PI;
+      const compassName=a=>compassNames[(Math.round(a*4/Math.PI)%8+8)%8];
+      const bearingToCamp=()=>Math.atan2(-player.x,player.z);
+      const campDistance=()=>Math.hypot(player.x,player.z);
+      let returning=false,previousMapState='playing',routeGrid=null;
+      const treeClearance=.72; // same collision margin used by the first-person controller
 
-        // Background
-        radarCtx.fillStyle = 'rgba(10, 22, 34, 0.55)';
-        radarCtx.beginPath();
-        radarCtx.arc(cx, cy, r, 0, Math.PI * 2);
-        radarCtx.fill();
-
-        const range = 36;
-
-
-        function toRadar(wx, wz) {
-          const dx = wx - player.x;
-          const dz = wz - player.z;
-          // Rotate relative to player facing (-Z is forward in Three.js)
-          const rx = dx * Math.cos(player.yaw) - dz * Math.sin(player.yaw);
-          const rz = dx * Math.sin(player.yaw) + dz * Math.cos(player.yaw);
-          const dist=Math.max(.001,Math.hypot(rx,rz));
-          const scale=Math.min((r-8)/dist,Math.max(r/range,wx===0&&wz===0?12/dist:0));
-          return {x:cx+rx*scale,y:cy+rz*scale};
+      function lineIsClear(a,b){
+        const dx=b.x-a.x,dz=b.z-a.z,len=dx*dx+dz*dz;
+        for(const t of trees){
+          const u=len?Math.max(0,Math.min(1,((t.x-a.x)*dx+(t.z-a.z)*dz)/len)):0;
+          const ex=t.x-a.x-u*dx,ez=t.z-a.z-u*dz;
+          const clearance=t.r+treeClearance;
+          if(ex*ex+ez*ez<clearance*clearance-1e-7)return false;
         }
-
-        // Camp dot (warm orange, highlighted ring on Day 6)
-        const campP = toRadar(0, 0);
-        if (DAYS[dayIdx].isBlizzard) {
-          radarCtx.strokeStyle = 'rgba(255, 182, 92, 0.75)';
-          radarCtx.lineWidth = 2;
-          radarCtx.beginPath();
-          radarCtx.arc(campP.x, campP.y, 7.2, 0, Math.PI * 2);
-          radarCtx.stroke();
-        }
-        radarCtx.fillStyle = '#ff984d';
-        radarCtx.beginPath();
-        radarCtx.arc(campP.x, campP.y, DAYS[dayIdx].isBlizzard ? 5 : 4.5, 0, Math.PI * 2);
-        radarCtx.fill();
-
-        // On Blizzard level (dayIdx === 5), only show camp location on radar
-        if (!DAYS[dayIdx].isBlizzard) {
-          // Prey dots
-          for (const p of preys) {
-            if (Math.hypot(p.x - player.x, p.z - player.z) > range && sniffTimer <= 0) continue;
-            const pp = toRadar(p.x, p.z);
-            radarCtx.fillStyle = p.type === 'hare' ? '#f7cb75' : '#7ee29f';
-            radarCtx.beginPath();
-            radarCtx.arc(pp.x, pp.y, p.type === 'hare' ? 3.2 : 2.3, 0, Math.PI * 2);
-            radarCtx.fill();
-          }
-
-          // Fox dots (red) & Bear dots (brown with bright rim)
-          for (const f of foxes) {
-            if (f.dying) continue;
-            const fp = toRadar(f.x, f.z);
-            radarCtx.fillStyle = f.isBear ? '#b8733e' : '#ff6b63';
-            radarCtx.beginPath();
-            radarCtx.arc(fp.x, fp.y, f.isBear ? 4.4 : 3.4, 0, Math.PI * 2);
-            radarCtx.fill();
-            if (f.isBear) {
-              radarCtx.strokeStyle = '#ffebc1';
-              radarCtx.lineWidth = 1.1;
-              radarCtx.stroke();
-            }
-          }
-        }
-
-        // Player arrow at center pointing UP
-        radarCtx.fillStyle = '#f5efe6';
-        radarCtx.beginPath();
-        radarCtx.moveTo(cx, cy - 6);
-        radarCtx.lineTo(cx - 4.5, cy + 4);
-        radarCtx.lineTo(cx, cy + 1.5);
-        radarCtx.lineTo(cx + 4.5, cy + 4);
-        radarCtx.closePath();
-        radarCtx.fill();
+        return true;
       }
+      // Flood out from the camp once. All following lookups reuse the same walkable grid.
+      function makeRouteGrid(){
+        const half=WORLD_R,width=half*2+1,count=width*width;
+        const parent=new Int32Array(count).fill(-1),queue=new Int32Array(count);
+        const key=(x,z)=>(z+half)*width+x+half;
+        const point=i=>({x:i%width-half,z:Math.floor(i/width)-half});
+        for(const t of trees){
+          const r=t.r+treeClearance+.28;
+          for(let z=Math.ceil(t.z-r);z<=t.z+r;z++)for(let x=Math.ceil(t.x-r);x<=t.x+r;x++){
+            if(Math.abs(x)<=half&&Math.abs(z)<=half&&(x-t.x)**2+(z-t.z)**2<r*r)parent[key(x,z)]=-2;
+          }
+        }
+        const root=key(0,0);parent[root]=root;queue[0]=root;
+        let tail=1;
+        for(let head=0;head<tail;head++){
+          const i=queue[head],p=point(i);
+          for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+            const x=p.x+a,z=p.z+b;
+            if(x*x+z*z>(WORLD_R-1.5)**2)continue;
+            const idx=key(x,z);
+            if(parent[idx]!==-1)continue;
+            parent[idx]=i;queue[tail++]=idx;
+          }
+        }
+        return {key,point,root,parent};
+      }
+      function routeHome(){
+        const here={x:player.x,z:player.z},center={x:0,z:0};
+        if(campDistance()<CAMP_R)return [here];
+        if(lineIsClear(here,center))return [here,center];
+        if(!routeGrid)routeGrid=makeRouteGrid();
+        const {key,point,root,parent}=routeGrid;
+        let start=-1,best=Infinity;
+        for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){
+          const x=Math.round(here.x)+a,z=Math.round(here.z)+b;
+          if(Math.abs(x)>WORLD_R||Math.abs(z)>WORLD_R)continue;
+          const idx=key(x,z),d=Math.hypot(x-here.x,z-here.z);
+          if(parent[idx]>=0&&d<best&&lineIsClear(here,{x,z})){start=idx;best=d;}
+        }
+        if(start<0)return [here,center];
+        const chain=[here];
+        for(let i=start;i!==root;i=parent[i])chain.push(point(i));
+        chain.push(center);
+        const result=[here];
+        for(let i=0;i<chain.length-1;){
+          let j=chain.length-1;
+          while(j>i+1&&!lineIsClear(chain[i],chain[j]))j--;
+          result.push(chain[j]);i=j;
+        }
+        return result;
+      }
+
+      // Mark the trail on the ground without moving the player or changing camera yaw.
+      const arrowGeometry=new THREE.BufferGeometry();
+      arrowGeometry.setAttribute('position',new THREE.Float32BufferAttribute([
+        -.37,0,.08, 0,0,-.24, 0,0,-.04, -.37,0,.08, 0,0,-.04, -.37,0,.28,
+         .37,0,.08, 0,0,-.24, 0,0,-.04, .37,0,.08, 0,0,-.04, .37,0,.28
+      ],3));
+      const trail=new THREE.InstancedMesh(arrowGeometry,new THREE.MeshBasicMaterial({
+        color:0xffcf68,side:THREE.DoubleSide,transparent:true,opacity:.93,depthWrite:false
+      }),32);
+      trail.visible=false;trail.frustumCulled=false;scene.add(trail);
+      let plannedPath=[],lastPlanTime=-100;
+      function endGuidance(){
+        returning=false;trail.visible=false;homeGuide.hidden=true;
+        plannedPath=[];lastPlanTime=-100;
+      }
+      function placeTrail(path){
+        let next=1.4,n=0;
+        for(let i=1;i<path.length;i++){
+          const p=path[i-1],q=path[i],dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);
+          for(;next<d&&n<32;next+=2.15){
+            const x=p.x+dx*next/d,z=p.z+dz*next/d;
+            if(Math.hypot(x,z)<CAMP_R-.35)break;
+            matrixNode.position.set(x,.095,z);matrixNode.scale.set(1,1,1);
+            matrixNode.rotation.set(0,Math.atan2(-dx,-dz),0);matrixNode.updateMatrix();
+            trail.setMatrixAt(n++,matrixNode.matrix);
+          }
+          next-=d;
+        }
+        trail.count=n;trail.instanceMatrix.needsUpdate=true;trail.visible=n>0;
+      }
+      function updateGuidance(){
+        if(!returning)return;
+        if(campDistance()<CAMP_R){endGuidance();return;}
+        if(!plannedPath.length||timeNow-lastPlanTime>.12||
+           Math.hypot(plannedPath[1].x-player.x,plannedPath[1].z-player.z)<1.2){
+          plannedPath=routeHome();lastPlanTime=timeNow;placeTrail(plannedPath);
+        }
+        const next=plannedPath[1];
+        const direction=Math.atan2(next.x-player.x,player.z-next.z);
+        const relative=direction+player.yaw;
+        const delta=Math.round(Math.atan2(Math.sin(relative),Math.cos(relative))*180/Math.PI);
+        const turn=Math.abs(delta)<8?'向前走':(delta>0?'向右转 ':'向左转 ')+Math.abs(delta)+'°';
+        const meters=Math.ceil(campDistance()-CAMP_R);
+        const status=turn+'<span>距营地边界 '+meters+' 米</span>';
+        if(homeGuide.innerHTML!==status)homeGuide.innerHTML=status;
+        homeGuide.hidden=false;
+      }
+      function mapCircle(ctx,x,y,r,fill,stroke,width=1){
+        ctx.beginPath();ctx.arc(x,y,r,0,tauMap);
+        if(fill){ctx.fillStyle=fill;ctx.fill();}
+        if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}
+      }
+      function drawPointer(ctx,x,y,size){
+        ctx.save();ctx.translate(x,y);ctx.rotate(-player.yaw);ctx.scale(size,size);
+        ctx.beginPath();ctx.moveTo(0,-1.15);ctx.lineTo(.78,.86);ctx.lineTo(0,.52);ctx.lineTo(-.78,.86);ctx.closePath();
+        ctx.lineJoin='round';ctx.lineWidth=.36;ctx.strokeStyle='#061929';ctx.stroke();
+        ctx.fillStyle='#64e6ff';ctx.fill();ctx.strokeStyle='#edffff';ctx.lineWidth=.105;ctx.stroke();ctx.restore();
+      }
+      function drawCompass(ctx,center,radius,fontSize){
+        ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.font='bold '+fontSize+'px "PingFang SC","Noto Sans CJK SC",sans-serif';
+        for(let i=0;i<4;i++){
+          const a=i*Math.PI/2,x=center+Math.sin(a)*radius,y=center-Math.cos(a)*radius;
+          ctx.fillStyle=i===0?'#ffd682':'#e5f1f8';ctx.fillText(compassNames[i*2],x,y);
+        }
+        ctx.restore();
+      }
+      function drawRadar(){
+        const c=radarCtx;
+        c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,120,120);
+        mapCircle(c,60,60,43,'#102c39','#698892a8');
+        mapCircle(c,60,60,22,null,'#52798460');
+        drawCompass(c,60,52,13);
+        const project=(x,z,isCamp=false)=>{
+          const dx=x-player.x,dz=z-player.z,d=Math.hypot(dx,dz)||.001;
+          const k=Math.min((isCamp?36:39)/d,Math.max(39/36,isCamp?15/d:0));
+          return {x:60+dx*k,y:60+dz*k};
+        };
+        if(!DAYS[dayIdx].isBlizzard){
+          for(const p of preys){
+            if(Math.hypot(p.x-player.x,p.z-player.z)>36&&sniffTimer<=0)continue;
+            const pos=project(p.x,p.z),hare=p.type==='hare';
+            mapCircle(c,pos.x,pos.y,hare?3:2.2,hare?'#f7cb75':'#7ee29f');
+          }
+          for(const f of foxes){
+            if(f.dying)continue;
+            const pos=project(f.x,f.z);
+            mapCircle(c,pos.x,pos.y,f.isBear?4:3.4,f.isBear?'#b8733e':'#ff6761',f.isBear?'#ffebc1':'#592522');
+          }
+        }
+        const base=project(0,0,true);
+        mapCircle(c,base.x,base.y,6.9,'#542f1f','#ffbf66',1.5);
+        mapCircle(c,base.x,base.y,4.1,'#ff9b3c');
+        drawPointer(c,60,60,8.2);
+        updateGuidance();
+      }
+      function drawAtlas(){
+        const c=atlas.getContext('2d'),m=275,r=231,scale=r/WORLD_R;
+        const px=m+player.x*scale,py=m+player.z*scale;
+        const inside=campDistance()<CAMP_R,spring=DAYS[dayIdx].isSpring;
+        c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,550,550);
+        const bg=c.createRadialGradient(m,m,24,m,m,r);
+        bg.addColorStop(0,spring?'#345e51':'#405e72');bg.addColorStop(1,spring?'#163734':'#1b344b');
+        mapCircle(c,m,m,r+15,'#0d222d88','#cfae705e',1);
+        mapCircle(c,m,m,r,bg,'#e5c584bd',1.6);
+        c.save();c.translate(m,m);
+        for(let i=0;i<120;i++){
+          c.rotate(tauMap/120);
+          c.fillStyle=i%15===0?'#ffda91':'#dfd3a696';
+          c.fillRect(-.75,-r-12,1.5,i%15===0?10:i%5===0?7:3);
+        }
+        c.restore();
+        c.save();c.beginPath();c.arc(m,m,r-1,0,tauMap);c.clip();
+        // Subtle relief and the same tree coordinates used for collision detection.
+        for(let layer=0;layer<12;layer++){
+          c.beginPath();
+          for(let j=0;j<=160;j++){
+            const a=tauMap*j/160;
+            const radius=62+layer*16+10*Math.sin(a*4+layer*.4)+12*Math.sin(a*3)+6*Math.cos(9*a+layer*.25);
+            c.lineTo(m+Math.cos(a)*radius,m+Math.sin(a)*radius);
+          }
+          c.strokeStyle='#bdddc60c';c.lineWidth=6;c.stroke();
+          c.strokeStyle='#b8d1c719';c.lineWidth=1;c.stroke();
+        }
+        c.setLineDash([4,6]);
+        for(let d=20;d<=60;d+=20)mapCircle(c,m,m,d*scale,null,'#d4f6ee41',1.25);
+        c.setLineDash([]);c.strokeStyle='#e1f4f039';c.lineWidth=1;
+        c.beginPath();c.moveTo(m,0);c.lineTo(m,550);c.moveTo(0,m);c.lineTo(550,m);c.stroke();
+        for(const t of trees){
+          const x=m+scale*t.x,y=m+scale*t.z,h=6.9*t.s;
+          c.save();c.translate(x,y);
+          c.fillStyle='#081e26a8';c.fillRect(-1.15,0,2.3,h);
+          for(let j=0;j<2;j++){
+            c.beginPath();c.moveTo(0,(-1.12+.49*j)*h);c.lineTo(-h*(.6+.15*j),(.15+.47*j)*h);
+            c.lineTo(h*(.6+.15*j),(.15+.47*j)*h);c.closePath();
+            c.fillStyle=spring?(j?'#679d78':'#91b98c'):(j?'#7199a9':'#b0c9cc');c.fill();
+            c.strokeStyle='#0f2d2e';c.lineWidth=1;c.stroke();
+          }
+          c.restore();
+        }
+        const path=routeHome();
+        if(!inside){
+          c.beginPath();path.forEach(p=>c.lineTo(m+scale*p.x,m+scale*p.z));
+          c.lineCap='round';c.lineJoin='round';c.strokeStyle='#0b212ad9';c.lineWidth=7;c.stroke();
+          c.setLineDash([5,7]);c.strokeStyle='#ffdc80';c.lineWidth=3.6;c.stroke();c.setLineDash([]);
+        }
+        c.restore();
+        drawCompass(c,m,261,22);
+        mapCircle(c,m,m,CAMP_R*scale,'#8a4b26bd','#ffce73',2.5);
+        mapCircle(c,m,m,9,'#ff9c38','#fff1d0',2);
+        const aim=-player.yaw;
+        c.beginPath();c.moveTo(px,py);c.arc(px,py,inside?28:41,aim-Math.PI/2-.51,aim-Math.PI/2+.51);c.closePath();
+        c.fillStyle='#75e7ff39';c.fill();
+        drawPointer(c,px,py,inside?9:14);
+        const dx=px-m,dy=py-m;
+        // Keep the base label opposite the player's marker, even just inside the ring.
+        const ly=dy<0?m+48:m-48;
+        c.fillStyle='#19252b';c.beginPath();c.roundRect(m-32,ly-14,64,28,9);c.fill();
+        c.textAlign='center';c.textBaseline='middle';c.font='bold 17px "PingFang SC","Noto Sans CJK SC",sans-serif';
+        c.fillStyle='#ffda94';c.fillText('营地',m,ly);
+        if(!inside){
+          const offset=Math.hypot(dx,dy)<84?1:-1;
+          const tx=px+(dx>0?29:-29)*offset,ty=py+(dy>0?19:-19)*offset;
+          c.fillStyle='#082132';c.beginPath();c.roundRect(tx-15,ty-14,30,28,8);c.fill();
+          c.fillStyle='#8defff';c.fillText('你',tx,ty);
+        }
+        const homeDir=compassName(bearingToCamp()),facing=compassName(-player.yaw);
+        document.getElementById('map-day').textContent='第 '+(dayIdx+1)+' 天 · '+DAYS[dayIdx].name;
+        document.getElementById('map-position').textContent=inside?'你已在营地内':'你在营地'+compassName(bearingToCamp()+Math.PI)+'侧';
+        const reading=inside?'面朝'+facing+'方 · 距营地中心 '+Math.round(campDistance())+' 米':
+          '面朝'+facing+'方 · 营地在'+homeDir+'方\n距营地边界 '+Math.ceil(campDistance()-CAMP_R)+' 米';
+        document.getElementById('map-bearing').textContent=reading;
+        document.querySelector('.map-help').textContent=inside?'上北下南，左西右东。蓝色箭头是你的朝向，橙圈内是营地。':'上北下南，左西右东。沿金色虚线回营，开启指引后可跟随地面箭头。';
+        mapAction.textContent=inside?(previousMapState==='paused'?'返回暂停菜单':'继续狩猎'):(returning?'关闭回营指引':'开启回营指引');
+        atlas.setAttribute('aria-label',document.getElementById('map-position').textContent+'。'+reading+'。上北下南，左西右东。');
+      }
+      function openMap(){
+        if(mapDialog.open||!['playing','paused'].includes(state))return;
+        previousMapState=state;state='map';syncOverlays();
+        drawAtlas();mapDialog.showModal();mapDialog.scrollTop=0;
+      }
+      function closeMap(){
+        if(!mapDialog.open)return;
+        mapDialog.close();
+        state=document.hidden?'paused':previousMapState;
+        syncOverlays();
+        if(state==='playing'){updateHUD();drawRadar();}
+      }
+      mapOpen.addEventListener('click',openMap);
+      document.getElementById('pause-map').addEventListener('click',openMap);
+      document.getElementById('map-close').addEventListener('click',closeMap);
+      mapDialog.addEventListener('cancel',e=>{e.preventDefault();closeMap();});
+      mapDialog.addEventListener('click',e=>{
+        if(e.target!==mapDialog)return;
+        const b=mapDialog.getBoundingClientRect();
+        if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeMap();
+      });
+      mapAction.addEventListener('click',()=>{
+        if(campDistance()>=CAMP_R){
+          if(returning)endGuidance();
+          else{returning=true;updateGuidance();}
+          previousMapState='playing';
+        }
+        closeMap();
+      });
 
       // Resolve penetration first, then spend the unused step moving along the tangent.
       function resolveObstacles(ent,r,steerAround=false){
@@ -3236,6 +3530,21 @@ THE SOFTWARE.
         const d=Math.hypot(ent.x,ent.z),max=WORLD_R-Math.max(1.5,r);
         if(d>max){
           ent.x*=max/d;ent.z*=max/d;
+          // Clipping to the outer circle can put a player back inside a border tree.
+          // In that case, slide to the nearer intersection of the two circles.
+          if(ent===player){
+            for(const t of trees){
+              const limit=t.r+r;
+              if(Math.hypot(ent.x-t.x,ent.z-t.z)>=limit)continue;
+              const v=Math.hypot(t.x,t.z);
+              const u=(max*max+v*v-limit*limit)/(2*v);
+              const side=t.x*ent.z-t.z*ent.x<0?-1:1;
+              const offset=side*Math.sqrt(Math.max(0,max*max-u*u));
+              ent.x=(t.x*u-t.z*offset)/v;
+              ent.z=(t.z*u+t.x*offset)/v;
+            }
+          }
+
           if(steerAround)ent.angle=Math.atan2(-ent.x,-ent.z)+.88*(ent.side||1);
         }
       }
@@ -3638,6 +3947,7 @@ THE SOFTWARE.
                 // Camp warmth & delivering prey
         const cfg = DAYS[dayIdx];
         if (distOrigin < CAMP_R) {
+          if(returning)endGuidance();
           player.warmth = Math.min(100, player.warmth + (22 + restingCount * 4.5) * dt);
           if (hp < 100) hp = Math.min(100, hp + (14 + restingCount * 3) * dt);
           lives = Math.max(1, Math.ceil(hp / 34));
@@ -3832,6 +4142,10 @@ THE SOFTWARE.
       window.addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase();
         if(e.ctrlKey||e.altKey||e.metaKey||guide.open)return;
+        if(k==='m'||(mapDialog.open&&k==='escape')){
+          e.preventDefault();if(!e.repeat){if(mapDialog.open)closeMap();else openMap();}return;
+        }
+        if(mapDialog.open)return;
         if((k==='p'||k==='escape')&&!e.repeat){togglePause();return;}
         if(k==='r'&&!e.repeat&&['playing','paused','lost'].includes(state)){startDay(dayIdx,false);return;}
         if(state!=='playing')return;
@@ -4040,7 +4354,7 @@ THE SOFTWARE.
       window.addEventListener('orientationchange', () => setTimeout(syncViewportSize, 120));
       if (window.visualViewport) window.visualViewport.addEventListener('resize', syncViewportSize);
       document.addEventListener('touchmove', (e) => {
-        if (!e.target.closest('#clan-panel,.overlay,#guide')) e.preventDefault();
+        if (!e.target.closest('#clan-panel,.overlay,#guide,#forest-map')) e.preventDefault();
       }, { passive: false });
       document.addEventListener('gesturestart', (e) => e.preventDefault());
 
