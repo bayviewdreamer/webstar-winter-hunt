@@ -1258,7 +1258,7 @@ THE SOFTWARE.
     </div>
     <dialog id="guide">
       <h2>狩猎指南</h2>
-      <p style="font-size:12px;color:#afc9d3">四季松林 · 族猫名牌版</p>
+      <p style="font-size:12px;color:#afc9d3">四季松林 · 林间猎物版</p>
       <p>你是炭灰色短毛猫 Webstar。带领七只族猫，在倒计时结束前把粮仓填到目标线。</p>
       <h3>追踪与扑击</h3>
       <p>用左下摇杆或 WASD 移动，拖动画面转头。嗅闻（E）找到金色踪迹，按住潜伏（Shift）接近，再朝猎物扑击（空格）。</p>
@@ -1962,7 +1962,7 @@ THE SOFTWARE.
         const light=color.clone().lerp(new THREE.Color(0xfff3da),cc.slimBuild?.09:cc.plushStocky?.18:.68);
         const chin=tint(light),dark=tint(cc.darkEars||cc.spots||cc.patchDark||color.clone().multiplyScalar(.55));
         const pad=cc.darkPaws?tint(cc.darkPaws):cc.blindRight||cc.ruffFull?chin:soft;
-        const g=group(),torso=group(g),len=cc.bodyLen||1,thick=cc.slimBuild?.82:cc.plushStocky?1.11:cc.ruffFull?1.06:1;
+        const g=group(),torso=group(g),len=.81+((cc.bodyLen||1)-1)*.46,thick=cc.slimBuild?.82:cc.plushStocky?1.11:cc.ruffFull?1.06:1;
         const flank=mesh(torso,catProfile([
           [-.82,.805,.012,.012],[-.79,.815,.142,.128],[-.724,.81,.232,.217],[-.6,.805,.30,.278],
           [-.46,.8,.322,.29],[-.275,.8,.295,.265],[-.1,.78,.29,.254],[.105,.757,.316,.277],
@@ -1970,7 +1970,7 @@ THE SOFTWARE.
           [.758,.805,.18,.163],[.789,.837,.01,.01]
         ]),fur);
         flank.scale.set(len,1,thick);flank.rotation.z=cc.hindHigher?-.063:0;
-        const fx=.465*len,neck=oval(torso,soft,fx+.086,.908,0,.25,.412,.238*thick);
+        const fx=.474*len,neck=oval(torso,soft,fx+.086,.908,0,.25,.412,.238*thick);
         neck.rotation.z=-.5;
         const bib=oval(torso,chin,fx+.193,.79,0,.147,cc.ruffFull?.34:.259,.177*thick);
         bib.rotation.z=-.19;
@@ -1997,7 +1997,7 @@ THE SOFTWARE.
           const a=rand()*1.48,h=rand()*.36,r=Math.sqrt(1-((h-.17)/.37)**2);
           return [fx+.145+.172*r*Math.cos(a),.663+h,s*.22*r*Math.sin(a),-.046*rand(),-(.106+rand()*.164)*fluff,.085*s*fluff*rand(),.008+rand()*.023,a>1.11?color:light];
         });
-        const head=group(torso,fx+.303,1.08),eyes=g.userData.eyes=[];
+        const head=group(torso,fx+.264,1.08),eyes=g.userData.eyes=[];
         head.scale.set(cc.wedgeHead?1.09:1,cc.wedgeHead?.93:1,cc.wedgeHead?.89:cc.plushStocky?1.1:1);
         mesh(head,catProfile([
           [-.322,.01,.006,.006],[-.302,.01,.117,.123],[-.246,.012,.206,.203],[-.15,.008,.266,.273],
@@ -2049,9 +2049,7 @@ THE SOFTWARE.
         }
         const lines=new THREE.BufferGeometry();lines.setAttribute('position',new THREE.Float32BufferAttribute(whiskers,3));
         head.add(new THREE.LineSegments(lines,new THREE.LineBasicMaterial({color:0xfff4de,transparent:true,opacity:.61})));
-        const carryMesh=group(head,.344,-.235);
-        oval(carryMesh,tint(0x95806b),0,0,0,.095,.082,.186,true);
-        oval(carryMesh,tint(0x755e50),0,.001,.166,.065,.069,.081,true);
+        const carryMesh=group(head,.354,-.225);
         carryMesh.visible=false;
         const legs=[];
         const ivory=tint(0xfff6db);
@@ -2077,7 +2075,8 @@ THE SOFTWARE.
           const shadow=makeContactShadow(.48,.31);g.add(shadow);
           legs.push({base,hind,side,z,size,skin,foot,claws,shadow});
         }
-        const tailPivot=group(torso,-.692*len,.89);
+        const tailPivot=group(torso,-.685*len,.865);
+        tailPivot.scale.set(.80,.94,1);
         const tip=tailPivot.userData.tip=group(tailPivot,-.772,.008);
         function plume(parent,points,radii){
           const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));
@@ -2096,21 +2095,21 @@ THE SOFTWARE.
         const detail=g.userData.detail=[];
         g.traverse(obj=>{
           if(obj.isLine||obj.isMesh&&(
-            obj.geometry===catSmall&&obj.parent!==carryMesh||
+            obj.geometry===catSmall||
             obj.geometry.attributes.color||
             obj.geometry.type==='ConeGeometry'&&obj!==nose
           ))detail.push(obj);
         });
         for(const leg of legs)detail.push(leg.shadow);
         g.userData.torso=torso;
-        g.scale.setScalar(cc.scale);g.add(makeContactShadow(2.45,1.28));
+        g.scale.setScalar(cc.scale);g.add(makeContactShadow(2.06,1.24));
         return {g,legs,tailPivot,head,carryMesh};
       }
       // Local +X points from tail to nose. Only this steering controller changes yaw.
       function angleDelta(a,b){return Math.atan2(Math.sin(b-a),Math.cos(b-a));}
       function beginCatDay(c){
         c.heading=(c.task==='rest'?Math.PI:0)-c.homeAng;
-        c.mesh.rotation.y=c.heading;c.turnRate=0;c.pace=0;c.gait=0;c.stepLength=1.23;
+        c.mesh.rotation.y=c.heading;c.turnRate=0;c.pace=0;c.gait=0;c.stepLength=1.05;
         c.strikeSide=-1;c.phase=c.homeAng/(2*Math.PI);c.focus=null;c.bypass=null;c.held=false;
         c.prowl=0;c.strike=0;c.clock=2*c.homeAng;
         poseCat(c,0,0);
@@ -2169,9 +2168,9 @@ THE SOFTWARE.
         const speed=dt?walked/(dt*c.scale):0,k=1-Math.exp(-12*dt);
         c.clock+=dt;
         c.gait+=(Math.min(1,speed/1.18)-c.gait)*k;
-        c.stepLength+=(1.16+Math.min(1,speed/6)*.91-c.stepLength)*k;
+        c.stepLength+=(1.02+Math.min(1,speed/6)*.81-c.stepLength)*k;
         c.phase=(c.phase+walked/(c.scale*c.stepLength))%1;
-        const run=Math.min(1,Math.max(0,(c.stepLength-1.54)/.5)),cycle=2*Math.PI*c.phase;
+        const run=Math.min(1,Math.max(0,(c.stepLength-1.33)/.48)),cycle=2*Math.PI*c.phase;
         const wave=Math.sin(2*cycle)*c.gait;
         c.prowl+=((c.task==='hunt'&&c.huntState==='out'&&!c.focus?1:0)-c.prowl)*k;
         c.strike=Math.max(0,c.strike-dt);
@@ -2192,10 +2191,10 @@ THE SOFTWARE.
         const blink=1-.94*Math.pow(Math.max(0,Math.cos(1.46*c.clock)),580);
         for(const eye of rig.eyes)eye.scale.y=blink;
         c.tailPivot.rotation.y=.11*Math.sin(1.95*c.clock)-.07*c.turnRate;
-        c.tailPivot.rotation.z=-.59+.57*c.gait+.075*Math.sin(1.45*c.clock);
+        c.tailPivot.rotation.z=-.78+.54*c.gait+.075*Math.sin(1.45*c.clock);
         c.tailPivot.userData.tip.rotation.y=.17*Math.sin(c.clock*1.95-.75);
         // Stance traverses the ground at travel speed. Diagonal pairs converge into a trot.
-        const stance=.62-.16*run,half=stance*c.stepLength*.5;
+        const stance=.575-.217*run,half=stance*c.stepLength*.5;
         for(const leg of c.legs){
           const {hind,side,base,skin,foot,shadow,size}=leg;
           const u=(c.phase+(side>0?.5:0)+(hind?.25+.22*run:0))%1;
@@ -2203,8 +2202,10 @@ THE SOFTWARE.
           const arc=Math.sin(swing*Math.PI);
           const reach=(swing>0?-half*Math.cos(swing*Math.PI):half-u*c.stepLength)*c.gait;
           const hit=!hind&&side===c.strikeSide?slash:0;
-          const px=base+reach+(hind?-.04:.012)+hit*.38,py=.077+arc*arc*(.115+.074*run)*c.gait+hit*.46;
-          foot.position.set(px,py,leg.z);
+          const px=base+reach+(hind?-.074:.034)+hit*.38,py=.077+arc*arc*(.115+.074*run)*c.gait+hit*.46;
+          // Bring the hind foot just outside the forefoot during the passing phase.
+          const lane=leg.z+(hind?side*Math.max(0,reach)*.246:0);
+          foot.position.set(px,py,lane);
           foot.rotation.z=-.19*arc*c.gait+hit*.25;
           if(leg.claws)leg.claws.visible=hit>.23;
           const hx=base+reach*(hind?.16:.25),hy=.82+bob+(hind?.036:0)+.028*arc*c.gait;
@@ -2213,7 +2214,7 @@ THE SOFTWARE.
           const vx=ax-hx,vy=ay-hy,D=Math.max(.001,Math.hypot(vx,vy));
           const bend=(hind?1:-1)*Math.sqrt(Math.max(.005,(hind?.118:.11)-D*D*.25));
           const kneeX=(hx+ax)*.5-vy/D*bend,kneeY=(hy+ay)*.5+vx/D*bend;
-          shadow.position.x=px+.04;shadow.position.z=leg.z;
+          shadow.position.x=px+.04;shadow.position.z=lane;
           shadow.material.opacity=Math.max(0,1-(py-.077)*5);
           const geo=skin.geometry,points=geo.attributes.position;
           let row=0;
@@ -2221,7 +2222,7 @@ THE SOFTWARE.
             const ca=Math.cos(tilt),sa=Math.sin(tilt);
             for(let j=0;j<=12;j++){
               const offset=size*rx*catSin[j];
-              points.setXYZ(13*row+j,x+ca*offset,y+sa*offset,leg.z+size*rz*catCos[j]);
+              points.setXYZ(13*row+j,x+ca*offset,y+sa*offset,leg.z+(lane-leg.z)*row/12+size*rz*catCos[j]);
             }
             row++;
           }
@@ -2625,170 +2626,342 @@ THE SOFTWARE.
       let preys = [];
       let foxes = [];
 
-      function buildPreyMesh(type) {
-        const spec = PREY_TYPES[type];
-        const g = new THREE.Group();
-        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x15171a });
-        const pinkMat = new THREE.MeshStandardMaterial({ color: 0xeea5b6, roughness: 0.72 });
-
-        // Glowing subtle ring underneath when sniffing
-        const ring = new THREE.Mesh(
-          new THREE.RingGeometry(spec.size * 1.25, spec.size * 1.62, 20),
-          new THREE.MeshBasicMaterial({depthWrite:false, color: type === 'hare' ? 0xf7cb75 : 0x7ee29f, transparent: true, opacity: 0.0, side: THREE.DoubleSide })
-        );
-        ring.rotation.x = -Math.PI / 2;
-        ring.position.y = 0.06;
-        g.add(ring);
-
-        if (type === 'hare') {
-          // Winter: white Snow Hare | Spring: warm brown Spring Cottontail (春野兔)
-          const isSpringHare = (typeof dayIdx !== 'undefined' && DAYS[dayIdx].isSpring);
-          const whiteFur = new THREE.MeshStandardMaterial({ color: isSpringHare ? 0x9c6e46 : 0xf4f0ea, roughness: 0.9 });
-          const creamFur = new THREE.MeshStandardMaterial({ color: isSpringHare ? 0xd9c2a4 : 0xe2dcd2, roughness: 0.9 });
-          const body = new THREE.Mesh(new THREE.SphereGeometry(0.56, 12, 10), whiteFur);
-          body.scale.set(0.88, 0.76, 1.32);
-          body.position.set(0, 0.44, -0.05);
-          g.add(body);
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), whiteFur);
-          head.scale.set(0.95, 0.92, 1.12);
-          head.position.set(0, 0.76, 0.56);
-          g.add(head);
-          // Long upright ears with pink inner strip
-          [-0.17, 0.17].forEach((ex) => {
-            const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 0.88, 8), whiteFur);
-            ear.scale.set(0.7, 1, 1.35);
-            ear.position.set(ex, 1.32, 0.46);
-            ear.rotation.x = -0.22;
-            ear.rotation.z = ex < 0 ? 0.14 : -0.14;
-            g.add(ear);
-            const inner = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.62, 0.06), pinkMat);
-            inner.position.set(ex, 1.3, 0.55);
-            inner.rotation.x = -0.22;
-            inner.rotation.z = ex < 0 ? 0.14 : -0.14;
-            g.add(inner);
-          });
-          // Eyes & pink nose
-          [-0.2, 0.2].forEach((ex) => {
-            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), eyeMat);
-            eye.position.set(ex, 0.82, 0.84);
-            g.add(eye);
-          });
-          const nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), pinkMat);
-          nose.position.set(0, 0.72, 0.95);
-          g.add(nose);
-          // Fluffy cotton-ball tail
-          const tail = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), whiteFur);
-          tail.position.set(0, 0.45, -0.82);
-          g.add(tail);
-          // Articulated hind haunches & front paws for hopping animation
-          const hLegs = [];
-          [-0.38, 0.38].forEach((hx) => {
-            const leg = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), creamFur);
-            leg.scale.set(0.62, 0.78, 1.38);
-            leg.position.set(hx, 0.24, -0.34);
-            g.add(leg);
-            hLegs.push(leg);
-          });
-          [-0.22, 0.22].forEach((fx) => {
-            const paw = new THREE.Mesh(new THREE.SphereGeometry(0.14, 7, 7), whiteFur);
-            paw.scale.set(0.85, 0.65, 1.25);
-            paw.position.set(fx, 0.14, 0.42);
-            g.add(paw);
-            hLegs.push(paw);
-          });
-          g.userData.legs = hLegs;
-        } else if (type === 'bird') {
-          // Winter Robin: brown back, vivid orange-red breast, yellow beak, angled wings & fanned tail
-          const backMat = new THREE.MeshStandardMaterial({ color: 0x5c4636, roughness: 0.84 });
-          const breastMat = new THREE.MeshStandardMaterial({ color: 0xd95f2e, roughness: 0.82 });
-          const beakMat = new THREE.MeshStandardMaterial({ color: 0xf2bf4d, roughness: 0.6 });
-          const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), backMat);
-          body.scale.set(0.88, 0.86, 1.24);
-          body.position.set(0, 0.46, 0);
-          g.add(body);
-          const breast = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), breastMat);
-          breast.scale.set(0.95, 0.88, 0.9);
-          breast.position.set(0, 0.42, 0.28);
-          g.add(breast);
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 10, 10), backMat);
-          head.position.set(0, 0.78, 0.28);
-          g.add(head);
-          const beak = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.28, 5), beakMat);
-          beak.rotation.x = Math.PI / 2;
-          beak.position.set(0, 0.76, 0.62);
-          g.add(beak);
-          [-0.16, 0.16].forEach((ex) => {
-            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 6), eyeMat);
-            eye.position.set(ex, 0.82, 0.46);
-            g.add(eye);
-          });
-          // Articulated wings for flapping
-          const wings = [];
-          [-0.36, 0.36].forEach((wx) => {
-            const wing = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.66), backMat);
-            wing.position.set(wx * 1.15, 0.52, -0.05);
-            wing.rotation.z = wx < 0 ? 0.35 : -0.35;
-            g.add(wing);
-            wings.push(wing);
-          });
-          g.userData.wings = wings;
-          // Fanned tail feathers
-          const tail = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.56), backMat);
-          tail.position.set(0, 0.54, -0.62);
-          tail.rotation.x = -0.32;
-          g.add(tail);
-          // Thin twig legs
-          const legMat = new THREE.MeshStandardMaterial({ color: 0x3b2c20 });
-          [-0.12, 0.12].forEach((lx) => {
-            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.28, 4), legMat);
-            leg.position.set(lx, 0.14, 0.02);
-            g.add(leg);
-          });
-        } else {
-          // Field Mouse: low plump brown body, pointed snout, big round pink-lined ears & long curved pink tail
-          const furMat = new THREE.MeshStandardMaterial({ color: 0x8d7662, roughness: 0.88 });
-          const body = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), furMat);
-          body.scale.set(0.92, 0.72, 1.38);
-          body.position.set(0, 0.24, 0);
-          g.add(body);
-          const snout = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.44, 8), furMat);
-          snout.rotation.x = Math.PI / 2;
-          snout.position.set(0, 0.25, 0.54);
-          g.add(snout);
-          // Big round ears with pink insides
-          [-0.18, 0.18].forEach((ex) => {
-            const ear = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), furMat);
-            ear.scale.set(1, 1, 0.42);
-            ear.position.set(ex, 0.46, 0.28);
-            g.add(ear);
-            const inner = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), pinkMat);
-            inner.scale.set(1, 1, 0.45);
-            inner.position.set(ex, 0.46, 0.32);
-            g.add(inner);
-          });
-          [-0.12, 0.12].forEach((ex) => {
-            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), eyeMat);
-            eye.position.set(ex, 0.31, 0.5);
-            g.add(eye);
-          });
-          const nose = new THREE.Mesh(new THREE.SphereGeometry(0.042, 6, 6), pinkMat);
-          nose.position.set(0, 0.24, 0.76);
-          g.add(nose);
-          // Long thin pink tail curved behind
-          const tailSeg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.042, 0.58, 6), pinkMat);
-          tailSeg1.rotation.x = Math.PI / 2 + 0.1;
-          tailSeg1.rotation.z = 0.24;
-          tailSeg1.position.set(0.08, 0.14, -0.68);
-          g.add(tailSeg1);
-          const tailSeg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.032, 0.46, 6), pinkMat);
-          tailSeg2.rotation.x = Math.PI / 2;
-          tailSeg2.rotation.z = -0.35;
-          tailSeg2.position.set(0.05, 0.11, -1.12);
-          g.add(tailSeg2);
+      // One reusable rig per coat. Batch the rigid parts of each joint into one draw.
+      const wildRigs=new Map();
+      function brushedCoat(){
+        const n=256,data=new Uint8Array(n*n*4);
+        let seed=918;
+        function rnd(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
+        const fibers=new Float32Array(n*n);
+        for(let j=0;j<14500;j++){
+          const x=rnd()*n|0,y=rnd()*n|0,len=3+rnd()*16;
+          const strength=(rnd()-.5)*64,drift=(rnd()-.5)*.37+Math.sin(y*.0245)*.2;
+          for(let i=0;i<len;i++){
+            const k=((y+Math.round(i*drift))&255)*n+((x-i)&255);
+            fibers[k]+=strength*(1-i/len);
+          }
         }
-        g.userData.ring = ring;
-        g.add(makeContactShadow(spec.size*2.4,spec.size*3.4));
+        for(let i=0;i<n*n;i++){
+          const t=Math.min(255,Math.max(130,211+fibers[i]+(rnd()-.5)*23));
+          data.set([t,t,t,255],4*i);
+        }
+        const tex=new THREE.DataTexture(data,n,n,THREE.RGBAFormat);
+        tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.magFilter=THREE.LinearFilter;
+        tex.minFilter=THREE.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;
+        return new THREE.MeshLambertMaterial({map:tex,vertexColors:true,emissive:0x040405});
+      }
+      const wildlifeMat=brushedCoat();
+      function makeWildRig(kind){
+        const rig=new THREE.Group(),batches=new Map();
+        const hare=kind==='brown'||kind==='snow',snow=kind==='snow',bird=kind==='bird';
+        const col=v=>new THREE.Color(v),mix=(a,b,t)=>col(a).lerp(col(b),Math.max(0,Math.min(1,t)));
+        function joint(parent,name,x=0,y=0,z=0){
+          const part=new THREE.Group();part.name=name;part.position.set(x,y,z);parent.add(part);
+          batches.set(part,{p:[],n:[],uv:[],c:[],idx:[]});return part;
+        }
+        const body=joint(rig,'body');
+        function add(node,geo,shade,texture=false){
+          const batch=batches.get(node),off=batch.p.length/3,{position:p,normal:n,uv}=geo.attributes;
+          const fixed=typeof shade!=='function'?col(shade):null;
+          for(let i=0;i<p.count;i++){
+            const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+            batch.p.push(x,y,z);batch.n.push(n.getX(i),n.getY(i),n.getZ(i));
+            const u=uv.getX(i),v=uv.getY(i);
+            batch.uv.push(texture?u:0,texture?v:0);
+            const c=fixed||shade(x,y,z,u,v);
+            batch.c.push(c.r,c.g,c.b);
+          }
+          for(const i of geo.index.array)batch.idx.push(i+off);
+          geo.dispose();
+        }
+        function oval(node,tint,x,y,z,rx,ry,rz,tilt=0,yaw=0,fuzzy=false){
+          const fine=rx>.08&&ry>.05&&rz>.05&&fuzzy;
+          const geo=new THREE.SphereGeometry(1,fine?18:12,fine?12:8);
+          geo.scale(rx,ry,rz).rotateZ(tilt).rotateY(yaw).translate(x,y,z);
+          add(node,geo,tint,fuzzy);
+        }
+        // Fine guard hairs on the profile break the edge without translucent layers.
+        let hairSeed=511;
+        function hairRand(){hairSeed=(Math.imul(hairSeed,1664525)+1013904223)>>>0;return hairSeed/4294967296;}
+        function shape(node,rows,tint,tilt=0,yaw=0,x=0,y=0,z=0){
+          const geo=catProfile(rows);geo.rotateZ(tilt).rotateY(yaw).translate(x,y,z);
+          add(node,geo,tint,true);
+          if(bird||tilt||!['body','head'].includes(node.name))return;
+          const b=batches.get(node),count=node===body?820:340;
+          for(let j=0;j<count;j++){
+            const w=.95+hairRand()*(rows.length-3),i=Math.floor(w),k=w-i;
+            const row=rows[i].map((v,q)=>v+(rows[i+1][q]-v)*k);
+            const [ax,ay,h,r]=row,v=hairRand(),sy=-Math.cos(2*Math.PI*v),sz=Math.sin(2*Math.PI*v);
+            const l=(hare?.046:.024)*(.52+hairRand())*(node===body?1:.46);
+            const y0=ay+h*sy,z0=r*sz,n=b.p.length/3;
+            const tone=tint(ax,y0,z0,0,v).multiplyScalar(.65+hairRand()*.38);
+            const f=l*.115;
+            b.p.push(ax,y0-sz*f,z0+sy*f,ax,y0+sz*f,z0-sy*f,ax-l,y0+sy*l*.22-l*.15,z0+sz*l*.22);
+            for(let m=0;m<3;m++){
+              b.n.push(0,sy,sz);b.uv.push(0,0);b.c.push(tone.r,tone.g,tone.b);
+            }
+            b.idx.push(n,n+1,n+2,n+2,n+1,n);
+          }
+        }
+        function cord(node,tint,points,r,tip=.4){
+          const curve=new THREE.CatmullRomCurve3(points.map(a=>new THREE.Vector3(...a)));
+          const count=points.length*3;
+          const geo=new THREE.TubeGeometry(curve,count,r,6,false),p=geo.attributes.position;
+          for(let i=0;i<=count;i++){
+            const t=i/count,v=curve.getPointAt(t),f=1-t*(1-tip);
+            for(let k=i*7;k<i*7+7;k++)p.setXYZ(k,v.x+(p.getX(k)-v.x)*f,v.y+(p.getY(k)-v.y)*f,v.z+(p.getZ(k)-v.z)*f);
+          }
+          add(node,geo,tint);
+        }
+        function eyes(head,x,y,z,r,side,ring){
+          const orbit=joint(head,'eye'+side,x,y,side*z);
+          orbit.rotation.y=-side*.92;
+          oval(orbit,ring,-.009,0,0,r*.49,r*1.22,r*1.33,.04);
+          oval(orbit,(x,y)=>mix(0x100d0c,0x854628,-y/r),0,0,0,r*.575,r,r*1.1);
+          oval(orbit,0x0e0c0c,r*.21,.003,0,r*.44,r*.79,r*.843);
+          oval(orbit,col(0xffffff).multiplyScalar(2.6),r*.607,r*.385,r*.22*side,r*.125,r*.185,r*.164);
+          oval(orbit,0xae9578,r*.598,-r*.34,-r*.35*side,r*.055,r*.075,r*.071);
+        }
+        function whiskers(head,x,y,z,side,r){
+          for(let k=0;k<4;k++){
+            const a=.075-k*.045;
+            cord(head,k%2?0xf0dfca:0xc7b39b,[[x,y-.009*k,z*side],[x+.04,y+a*.56,(z+r*.52)*side],[x-.012*k,y+a-.027,(z+r*(1-.05*k))*side]],.0027,.05);
+          }
+        }
+        if(hare){
+          const back=snow?0xd3dfea:0x775238,flank=snow?0xfdfbfa:0xc08a55;
+          const cream=snow?0xfffdf8:0xf2daba,tip=snow?0x403c40:0x493329;
+          const coat=(x,y,z,u,v)=>{
+            const height=Math.cos(v*2*Math.PI);
+            const base=mix(back,flank,(height+.77)*.98);
+            return base.lerp(col(cream),THREE.MathUtils.smoothstep(height,.31,.8));
+          };
+          // Curved back with full hindquarters, narrow shoulders and pale belly.
+          shape(body,[[-.693,.48,.018,.014],[-.664,.48,.145,.14],[-.579,.479,.258,.259],
+            [-.43,.474,.345,.339],[-.28,.461,.381,.375],[-.1,.445,.358,.346],
+            [.084,.427,.313,.306],[.238,.439,.285,.248],[.34,.474,.226,.203],
+            [.423,.474,.148,.131],[.463,.49,.012,.012]],coat);
+          oval(body,flank,.325,.595,0,.201,.31,.204,-.41,0,true);
+          oval(body,(x,y,z)=>mix(cream,flank,Math.abs(z)*6.3),.398,.527,0,.128,.232,.181,-.44,0,true);
+          const tail=joint(body,'tail',-.61,.428);
+          oval(tail,cream,-.09,.053,0,.162,.133,.134,-.48,0,true);
+          oval(tail,snow?0xdfebf2:0xaa7e5c,-.084,.113,0,.15,.088,.118,-.52,0,true);
+          const head=joint(body,'head',.424,.76);
+          shape(head,[[-.24,0,.01,.01],[-.205,.025,.135,.132],[-.12,.028,.216,.18],
+            [-.028,.021,.247,.224],[.074,.006,.231,.224],[.167,-.015,.182,.192],
+            [.24,-.04,.133,.143],[.316,-.064,.091,.085],[.343,-.068,.045,.043],[.35,-.068,.006,.006]],coat);
+          oval(head,cream,.21,-.137,0,.113,.066,.098,0,0,true);
+          oval(head,snow?0xca8985:0x744e46,.348,-.061,0,.026,.025,.048);
+          for(const s of [-1,1]){
+            oval(head,cream,.257,-.102,.062*s,.084,.068,.08,0,0,true);
+            cord(head,0x553835,[[.366,-.075,0],[.341,-.119,0],[.303,-.15,.069*s]],.005,.55);
+            eyes(head,.15,.048,.169,.055,s,snow?0xaea3a1:0xe3bd88);
+            whiskers(head,.305,-.086,.112,s,.195);
+            const ear=joint(head,'ear'+s,-.083,.14,.098*s);
+            // The inside is a gradient on the same curved surface as the rim.
+            const inner=snow?0xefaca8:0xe99689;
+            shape(ear,[[0,0,.043,.042],[.11,0,.064,.076],[.274,.012,.065,.104],[.457,.026,.056,.106],
+              [.617,.043,.046,.078],[.719,.054,.025,.047],[.753,.055,.004,.004]],
+              (x,y,z,u,v)=>{
+                const front=Math.cos(v*2*Math.PI);
+                const rim=mix(flank,tip,THREE.MathUtils.smoothstep(u,.81,.965));
+                const inset=THREE.MathUtils.smoothstep(front,.58,.82)*THREE.MathUtils.smoothstep(u,.06,.26)*(1-THREE.MathUtils.smoothstep(u,.71,.89));
+                return rim.lerp(mix(inner,cream,.5*(1-u)),inset);
+              },Math.PI/2);
+            ear.rotation.x=s*.22;ear.rotation.z=.24;
+            const thigh=joint(body,'thigh'+s,-.328,.413,.238*s);
+            oval(thigh,(x,y)=>mix(flank,back,y*2.5+.17),.013,-.027,0,.262,.321,.16,-.39,0,true);
+            oval(thigh,flank,-.043,-.19,0,.187,.117,.108,.48,0,true);
+            const heel=joint(thigh,'heel'+s,-.174,-.326);
+            oval(heel,cream,.142,-.014,0,.215,.071,.096,.014,0,true);
+            const fore=joint(body,'fore'+s,.244,.467,.156*s);
+            oval(fore,(x,y)=>mix(flank,cream,(-y-.125)*6.2),.008,-.13,0,.094,.193,.088,.09,0,true);
+            oval(fore,cream,.011,-.29,0,.06,.132,.063,-.07,0,true);
+            const paw=joint(fore,'paw'+s,.005,-.398);
+            oval(paw,cream,.057,0,0,.117,.058,.068,0,0,true);
+            for(let i=-1;i<=1;i++){
+              oval(heel,cream,.309-.018*Math.abs(i),-.031,.05*i,.062,.046,.037);
+              oval(paw,cream,.136-.009*Math.abs(i),-.01,.037*i,.048,.041,.028);
+            }
+          }
+        }else if(bird){
+          const back=0x615044,belly=0xeee1ce,rust=0xe55722;
+          shape(body,[[-.423,.384,.012,.015],[-.327,.363,.117,.141],[-.194,.366,.186,.208],
+            [-.056,.39,.234,.239],[.072,.416,.251,.258],[.197,.467,.229,.223],
+            [.284,.51,.173,.179],[.343,.531,.101,.116],[.37,.552,.012,.011]],(x,y,z,u,v)=>{
+              const low=Math.cos(2*Math.PI*v);
+              const chest=THREE.MathUtils.smoothstep(x+.075*low,.045,.224)*THREE.MathUtils.smoothstep(y,.178,.346);
+              return mix(back,belly,THREE.MathUtils.smoothstep(low,-.015,.52)).lerp(mix(0xad401f,0xff792d,u),chest);
+            });
+          const head=joint(body,'head',.156,.645);
+          shape(head,[[-.214,.01,.01,.01],[-.18,.024,.109,.104],[-.113,.021,.167,.163],
+            [-.028,.015,.194,.193],[.067,.003,.176,.185],[.135,-.008,.14,.147],
+            [.198,-.026,.075,.09],[.214,-.023,.018,.031]],(x,y)=>{
+              const mask=THREE.MathUtils.smoothstep(x-y*.74,.006,.114);
+              return mix(0x50483f,rust,mask);
+            });
+          shape(head,[[.145,-.006,.056,.07],[.207,-.006,.038,.045],[.322,-.021,.003,.003]],
+            (x,y)=>mix(0x946039,0x2b251f,(y+.028)*72));
+          for(const s of [-1,1])cord(head,0x1b1513,[[.19,-.012,.048*s],[.244,-.013,.03*s],[.313,-.02,.004*s]],.004,.17);
+          const tail=joint(body,'tail',-.27,.39);
+          for(let j=-3;j<=3;j++)oval(tail,j%2?0x594738:0x443932,-.224,.004*Math.abs(j),j*.029,.259,.013,.041,-.02,j*.067,true);
+          for(const s of [-1,1]){
+            eyes(head,.113,.044,.14,.037,s,0xcbb193);
+            // Closed primaries follow the flank. A fan opens from each shoulder at takeoff.
+            const folded=joint(body,'fold'+s,.029,.46,.182*s);
+            oval(folded,0x655449,-.07,.003,0,.249,.135,.073,.265,0,true);
+            for(let j=0;j<6;j++){
+              const dx=-.14-.012*j,dy=.064-.0275*j;
+              const length=.196+.046*Math.sin(j*.65);
+              oval(folded,j%2?0x4f4137:0x584639,dx,dy,.034*s,length,.042,.028,.12+j*.064,-s*.127,true);
+              oval(folded,0x927960,dx-.056,dy-.021-.003*j,.047*s,length*.72,.005,.005,.12+j*.064,-s*.127);
+            }
+            for(let j=0;j<7;j++){
+              const h=.093-.028*j;
+              oval(folded,j%2?0x806b53:0x725e49,.028-.016*j,h,(.047+.019*Math.sin(j*.5))*s,.136,.041,.016,.415-.075*j,-s*.115,true);
+            }
+            oval(folded,(x,y)=>mix(0x7b6651,0x665442,-y*6+.38),.041,.023,.055*s,.153,.095,.023,.25,-s*.144,true);
+            const wing=joint(body,'wing'+s,.025,.49,.154*s);
+            oval(wing,0x68584a,-.043,0,.207*s,.201,.065,.31,0,s*.11,true);
+            for(let i=0;i<10;i++){
+              const x=.029-.042*i,z=(.53-.016*i)*s,a=s*(1.46-i*.096),l=.405-.02*i+.091*Math.sin(i*.53);
+              oval(wing,i%2?0x4b4038:0x382f29,x,-.017+i*.004,z,l,.019,.057,0,a,true);
+              oval(wing,0x8d795d,x,.002+i*.004,z,l*.87,.004,.007,0,a);
+              oval(wing,i%2?0x806955:0x6e5b48,.076-.032*i,.041,.322*s,.171,.028,.053,0,a,true);
+            }
+            const leg=joint(body,'leg'+s,.009,.218,.083*s);
+            cord(leg,0x563522,[[0,0,0],[-.071,-.088,0],[-.021,-.198,0]],.015,.72);
+            for(let j=-1;j<=1;j++)cord(leg,0x785237,[[-.021,-.194,0],[.044,-.199,.026*j],[.092-.016*Math.abs(j),-.208,.052*j]],.009,.23);
+            cord(leg,0x634332,[[-.021,-.197,0],[-.072,-.197,0],[-.098,-.211,0]],.009,.22);
+          }
+        }else{
+          const fur=0x896449,cream=0xe3c49a,shell=0xb57c69;
+          const coat=(x,y,z,u,v)=>mix(0x664938,cream,THREE.MathUtils.smoothstep(Math.cos(v*2*Math.PI),-.44,.81));
+          shape(body,[[-.434,.188,.009,.01],[-.397,.205,.112,.111],[-.321,.213,.171,.176],
+            [-.21,.213,.204,.209],[-.052,.207,.197,.206],[.081,.20,.184,.19],
+            [.197,.198,.144,.156],[.26,.193,.079,.103],[.277,.18,.011,.015]],coat);
+          const head=joint(body,'head',.205,.223);
+          shape(head,[[-.11,0,.077,.086],[-.043,.01,.158,.162],[.051,.008,.17,.165],
+            [.136,-.014,.129,.137],[.216,-.043,.09,.098],[.29,-.058,.048,.048],[.319,-.058,.023,.027]],coat);
+          oval(head,0xc77a72,.319,-.055,0,.027,.023,.032);
+          const tail=joint(body,'tail',-.375,.17);
+          cord(tail,0xa16c5c,[[0,0,0],[-.127,-.091,.013],[-.261,-.135,.072],[-.476,-.139,.097],[-.693,-.134,.025],[-.796,-.11,-.083]],.025,.13);
+          for(const s of [-1,1]){
+            const ear=joint(head,'ear'+s,-.023,.102,s*.125);
+            oval(ear,fur,0,.034,0,.034,.101,.086,-.18,-s*.47,true);
+            oval(ear,(x,y)=>mix(shell,0xe1b29b,7*y),.012,.038,s*.015,.029,.077,.069,-.18,-s*.47);
+            oval(ear,0x91554b,.026,.016,s*.022,.015,.046,.038,-.18,-s*.47);
+            eyes(head,.147,.027,.118,.038,s,0x9f7351);
+            whiskers(head,.263,-.049,.052,s,.213);
+            for(const rear of [true,false]){
+              const leg=joint(body,(rear?'hind':'fore')+s,rear?-.203:.121,.162,s*(rear?.132:.108));
+              oval(leg,fur,0,-.03,0,rear?.1:.054,rear?.124:.094,rear?.066:.047,-.24,0,true);
+              oval(leg,shell,.033,-.124,0,.082,.027,.036,0,0,true);
+              for(let k=-1;k<=1;k++)oval(leg,0xcb9280,.099,-.13,.021*k,.036,.016,.011,0,-.24*k);
+            }
+          }
+        }
+        for(const [node,b] of batches){
+          const geo=new THREE.BufferGeometry();
+          for(const [name,data,size] of [['position',b.p,3],['normal',b.n,3],['uv',b.uv,2],['color',b.c,3]]){
+            geo.setAttribute(name,new THREE.Float32BufferAttribute(data,size));
+          }
+          geo.setIndex(b.idx);node.add(new THREE.Mesh(geo,wildlifeMat));
+        }
+        return rig;
+      }
+      function wildlifeInstance(kind){
+        if(!wildRigs.has(kind))wildRigs.set(kind,makeWildRig(kind));
+        const model=wildRigs.get(kind).clone(),bones={model};
+        model.traverse(o=>{if(o.name)bones[o.name]=o;});
+        return bones;
+      }
+      // The catch is held sideways just below the mouth, without a marker or ground shadow.
+      for(const cat of clanCats){
+        const r=wildlifeInstance('mouse');
+        r.model.rotation.y=-Math.PI/2;r.model.scale.setScalar(.54);
+        r.model.position.set(-.014,-.123,-.008);
+        r.tail.rotation.z=.82;r.head.rotation.z=-.32;
+        for(const s of [-1,1])r['eye'+s].scale.y=.12;
+        cat.carryMesh.add(r.model);
+      }
+      function buildPreyMesh(type){
+        const spec=PREY_TYPES[type],g=new THREE.Group();
+        const r=wildlifeInstance(type==='hare'?(DAYS[dayIdx].isSpring?'brown':'snow'):type);
+        r.model.rotation.y=-Math.PI/2;
+        const ring=new THREE.Mesh(new THREE.RingGeometry(spec.size*1.25,spec.size*1.62,30),
+          new THREE.MeshBasicMaterial({depthWrite:false,color:type==='hare'?0xf7cb75:0x7ee29f,transparent:true,opacity:0,side:THREE.DoubleSide}));
+        ring.rotation.x=-Math.PI/2;ring.position.y=.06;ring.visible=false;
+        const shadow=makeContactShadow(spec.size*2.2,spec.size*3.3);
+        g.add(r.model,ring,shadow);g.userData={ring,shadow,critter:r};
         return g;
+      }
+      function movePrey(p,distance,speed,dt){
+        const g=p.mesh,r=g.userData.critter,body=r.body,head=r.head;
+        const stride=Math.min(1,distance/(speed*dt)),target=p.fleeing?stride:0;
+        const ease=1-Math.exp(-10*dt);
+        p.alert=(p.alert||0)+(target-(p.alert||0))*ease;
+        if(p.heading===undefined)p.heading=p.angle;
+        p.heading+=angleDelta(p.heading,p.angle)*(1-Math.exp(-14*dt));
+        g.position.set(p.x,0,p.z);g.rotation.y=p.heading;
+        const a=p.alert,tau=2*Math.PI;
+        const period=p.type==='mouse'?.45+a*.35:p.type==='bird'?.57+a*.82:.91+a*1.73;
+        p.hopPhase=(p.hopPhase+distance*tau/period)%tau;
+        const phase=p.hopPhase,sin=Math.sin(phase),cos=Math.cos(phase);
+        let lift=0;
+        if(p.type==='hare'){
+          const t=phase/tau,swing=Math.max(0,(t-.21)/.79);
+          const air=4*swing*(1-swing)*stride;
+          const stretch=Math.sin(tau*swing)*air;
+          lift=air*(.13+.346*a);
+          body.position.y=lift;
+          body.rotation.z=stretch*(.093+.126*a);
+          head.rotation.z=-.67*body.rotation.z-.09+.03*cos;
+          head.position.y=.763-.053*a+.015*sin;
+          r.tail.rotation.z=-.16+.16*sin;
+          for(const s of [-1,1]){
+            const ear=r['ear'+s],thigh=r['thigh'+s],heel=r['heel'+s],fore=r['fore'+s];
+            ear.rotation.z=.24+.73*a-.12*stretch+s*.059*Math.sin(timeNow*3.2+s);
+            ear.rotation.x=s*(.22-.13*a+.025*cos);
+            thigh.rotation.z=-stretch*(.396+.535*a);
+            heel.rotation.z=-thigh.rotation.z*.68-.33*air;
+            fore.rotation.z=-.12*(1-air)+(.17+.45*a)*air-.26*stretch;
+            r['paw'+s].rotation.z=-fore.rotation.z-.48*air;
+          }
+        }else if(p.type==='bird'){
+          const hop=Math.max(0,sin*.65+.35)*stride;
+          lift=.09*hop*(1-a)+a*(.64+.07*sin);
+          body.position.y=lift;body.rotation.z=-a*.29+.049*cos;
+          head.rotation.z=.22*a-.06*cos;
+          head.rotation.y=(1-a)*.24*Math.sin(timeNow*3.4+p.x);
+          r.tail.rotation.z=-.19+.15*hop+.25*a;
+          for(const s of [-1,1]){
+            const wing=r['wing'+s],fold=r['fold'+s];
+            wing.visible=a>.035;
+            wing.scale.z=Math.max(.015,a);
+            wing.rotation.x=-s*(.31+sin*.97);
+            wing.rotation.y=-s*.47*(1-a);
+            fold.scale.set(1-.47*a,1-.69*a,1-.37*a);
+            r['leg'+s].rotation.z=-(.99*a+.25*hop);
+          }
+        }else{
+          lift=.012+.018*Math.abs(sin)*stride;
+          body.position.y=lift;body.rotation.z=.017*cos;
+          r.tail.rotation.y=.23*Math.sin(phase-.63)*stride;
+          r.tail.rotation.z=lift*.96;
+          head.rotation.z=-.064+.044*Math.sin(phase*2);
+          head.rotation.y=.045*sin;
+          for(const s of [-1,1]){
+            r['ear'+s].rotation.z=.18*a+.031*cos;
+            for(const name of ['fore','hind']){
+              const leg=r[name+s],sign=name==='fore'?s:-s;
+              leg.position.x=(name==='fore'?.121:-.203)+.069*sign*sin*stride;
+              leg.position.y=.163-lift+.048*Math.max(0,sign*cos)*stride;
+              leg.rotation.z=.088*sign*sin;
+            }
+          }
+        }
+        g.userData.shadow.material.opacity=1-.66*lift;
       }
 
       function buildFoxMesh() {
@@ -2873,6 +3046,13 @@ THE SOFTWARE.
 
       function removeModel(mesh){
         scene.remove(mesh);
+        // Only the scent ring and contact shadow are per animal. Reuse the four wild rigs.
+        if(mesh.userData.critter){
+          for(const item of [mesh.userData.ring,mesh.userData.shadow]){
+            item.geometry.dispose();item.material.dispose();
+          }
+          return;
+        }
         const mats=new Set(),geos=new Set();
         mesh.traverse(o=>{
           if(o.geometry&&!o.isSprite)geos.add(o.geometry);
@@ -4161,7 +4341,8 @@ THE SOFTWARE.
           const d = Math.hypot(dx, dz);
           
 
-          p.mesh.userData.ring.material.opacity = sniffTimer > 0 ? Math.min(0.8, sniffTimer * 0.4) : 0;
+          p.mesh.userData.ring.visible=sniffTimer>0;
+          p.mesh.userData.ring.material.opacity=Math.min(.8,Math.max(0,sniffTimer*.4));
 
           const catchDist = player.pounceTimer > 0 ? 2.9 : 1.75;
           if (player.carrying.length < MAX_CARRY && d < catchDist && (player.pounceTimer > 0 || !p.fleeing)) {
@@ -4187,19 +4368,7 @@ THE SOFTWARE.
           p.keepOut=CAMP_R+2;
           const speed=p.fleeing?spec.speed:1.4;
           const distance=walk(p,.58,speed*dt);
-          const stride=Math.min(1,distance/(speed*dt));
-          p.hopPhase+=distance*(p.fleeing?2:3.5);
-          p.mesh.position.set(p.x,Math.abs(Math.sin(p.hopPhase))*(p.fleeing ? .44:.11)*stride,p.z);
-          if (p.mesh.userData.wings) {
-            const flap = stride * Math.sin(p.hopPhase * (p.fleeing ? 2.1 : 0.9)) * (p.fleeing ? 0.72 : 0.2);
-            p.mesh.userData.wings[0].rotation.z = 0.2 + flap;
-            p.mesh.userData.wings[1].rotation.z = -0.2 - flap;
-          }
-          if (p.mesh.userData.legs) {
-            const kick = stride * Math.sin(p.hopPhase) * (p.fleeing ? 0.45 : 0.15);
-            p.mesh.userData.legs.forEach((lg, idx) => { lg.rotation.x = idx < 2 ? kick : -kick; });
-          }
-          p.mesh.rotation.y = p.angle;
+          movePrey(p,distance,speed,dt);
         }
         if (preys.length < 18) spawnPrey();
 
