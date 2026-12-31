@@ -1,0 +1,70 @@
+import { Server, Room, ServerError } from '@colyseus/core'
+import { WebSocketTransport } from '@colyseus/ws-transport'
+import { randomBytes } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
+import { World,bases } from './world.mjs'
+
+class Forest extends Room {
+  maxClients=5
+  maxMessagesPerSecond=36
+  onCreate(){
+    this.roomId=randomBytes(4).toString('hex').toUpperCase()
+    this.setPrivate(true)
+    this.users=new Map()
+    this.running=false
+    this.world=new World((to,type,from,k)=>{
+      this.users.get(to)?.send('notice',[type,from,k||0])
+    })
+    this.onMessage('pick',(client,i)=>{
+      if(client.userData.i!==undefined||!Number.isInteger(i)||i<0||i>4)return
+      if(this.users.has(i)){client.send('busy',i);return}
+      client.userData.i=i
+      this.users.set(i,client)
+      this.world.setUser(i,client.userData.nick)
+      client.send('seat',[i,bases,this.world.goal])
+      this.lobby()
+    })
+    this.onMessage('begin',client=>{
+      if(client===this.users.values().next().value&&!this.running){this.running=true;this.lobby()}
+    })
+    this.onMessage('act',(client,v)=>{
+      if(this.running&&client.userData.i!==undefined&&Array.isArray(v)&&typeof v[0]==='string')
+        this.world.command(client.userData.i,v[0],v[1])
+    })
+    this.setTimestep(()=>{
+      if(!this.users.size||!this.running||this.world.winner>=0)return
+      this.world.step()
+      if(this.world.tick%2===0||this.world.winner>=0)this.broadcast('frame',this.world.snapshot())
+    },50)
+  }
+  onAuth(client,o){
+    const nick=typeof o?.nick==='string'?o.nick.trim():''
+    if(!/^[\p{L}\p{N}_-]{1,12}$/u.test(nick)||nick==='电脑')throw new ServerError(400,'昵称需为 1–12 个字母、汉字或数字')
+    return {nick}
+  }
+  onJoin(client){
+    client.userData={nick:client.auth.nick}
+    this.lobby()
+    if(this.world.winner>=0)client.send('frame',this.world.snapshot())
+  }
+  lobby(){
+    this.broadcast('seats',[this.world.teams.map(t=>t.online?t.name:''),this.running,this.users.keys().next().value??-1])
+  }
+  onLeave(client){
+    const i=client.userData?.i
+    if(i!==undefined&&this.users.get(i)===client){
+      this.users.delete(i);this.world.setUser(i,null);this.lobby()
+    }
+  }
+}
+const file=name=>fileURLToPath(new URL(name,import.meta.url))
+const server=new Server({
+  greet:false,transport:new WebSocketTransport({maxPayload:4096}),
+  express:app=>{
+    app.get('/',(req,res)=>res.set('Cache-Control','no-cache').sendFile(file('index.html')))
+    app.get('/colyseus.js',(req,res)=>res.sendFile(file('node_modules/@colyseus/sdk/dist/colyseus.js')))
+    app.get('/health',(req,res)=>res.json({ok:true}))
+  }
+})
+server.define('forest',Forest)
+await server.listen(Number(process.env.PORT||2567),'0.0.0.0')
