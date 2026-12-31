@@ -48,6 +48,13 @@ try{
   rooms[3].send('act',['walk',[1,0,0]])
   await wait(()=>notices.some(v=>v[0]==='ask')&&frames.every(x=>x[2][1][4]==='raid'&&x[3][24][0]>bases[3].x*100+5))
   for(const f of frames){assert.equal(f[3].length,40);assert.equal(f[4].length,35);assert.ok(f[2].every(t=>t[1]))}
+  let back=false
+  rooms[3].onReconnect(()=>{back=true})
+  rooms[3].reconnection.minUptime=0;rooms[3].leave(false)
+  await wait(()=>back)
+  rooms[3].send('act',['follow'])
+  await wait(()=>frames[2][2][3][4]==='follow')
+  console.log('reconnected with original seat and command authority OK')
   await rooms.pop().leave();await wait(()=>!frames[0][2][4][1])
   console.log('5 WebSocket clients, duplicate seat, 6th blocked, host, chat, movement, attack orders and CPU substitution OK')
 }finally{
