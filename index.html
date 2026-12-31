@@ -1063,6 +1063,28 @@ THE SOFTWARE.
       #home-guide{padding:5px 6px;font-size:11px}
       #home-guide span{font-size:10px}
     }
+    /* Screen-space nameplates track the animated head without catching taps. */
+    #cat-labels{position:absolute;inset:0;z-index:3;overflow:hidden;pointer-events:none;visibility:hidden}
+    .cat-label{position:absolute;left:0;top:0;--tone:#97e8be;will-change:transform;pointer-events:none}
+    .cat-label[hidden]{display:none}
+    .cat-card{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;
+      white-space:nowrap;width:136px;height:43px;gap:2px;border-radius:10px;
+      background:linear-gradient(160deg,#112638f2,#091826ea);border:1px solid #ffffff42;
+      box-shadow:0 2px 6px #06162640;text-shadow:0 1px 2px #06111e}
+    .cat-card strong{font-size:14px;line-height:17px;color:#fff9e9;font-weight:750}
+    .cat-card small{margin-left:6px;color:#dee7ef;font-size:11px;font-weight:550}
+    .cat-job{display:flex;gap:6px;align-items:center;justify-content:center;
+      color:var(--tone);font-size:12px;font-weight:650;line-height:15px}
+    .cat-job:before{content:"";width:6px;height:6px;background:currentColor;border-radius:1px;transform:rotate(45deg)}
+    .cat-label.compact .cat-card{width:86px;height:38px;border-radius:8px;gap:0}
+    .cat-label.compact strong{font-size:13px}
+    .cat-label.compact small{display:none}
+    .cat-label.compact .cat-job{font-size:11px;gap:4px}
+    .cat-link{position:absolute;left:0;top:0;width:1.5px;background:var(--tone);
+      transform-origin:top center;opacity:.88;box-shadow:0 0 2px #06111e}
+    .cat-link:after{content:"";position:absolute;bottom:-1px;left:-1.5px;width:5px;height:5px;
+      transform:rotate(45deg);background:inherit;box-shadow:0 0 2px #06111e}
+    .clan-status{white-space:nowrap;flex-shrink:0}
   </style>
 </head>
 <body>
@@ -1070,6 +1092,7 @@ THE SOFTWARE.
     <div id="three-container" aria-label="Webstar 第一人称松林狩猎画面"></div>
 
 
+    <div id="cat-labels" aria-label="族猫名字与当前行动"></div>
     <svg id="slash-fx" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">
       <g stroke="#fff3e0" stroke-linecap="round" fill="none" filter="drop-shadow(0 0 10px #ff7b6b)">
         <path d="M 220 120 Q 400 230 560 360" stroke-width="9" opacity="0.92" />
@@ -1235,15 +1258,16 @@ THE SOFTWARE.
     </div>
     <dialog id="guide">
       <h2>狩猎指南</h2>
-      <p style="font-size:12px;color:#afc9d3">四季松林 · 族猫步态版</p>
+      <p style="font-size:12px;color:#afc9d3">四季松林 · 族猫名牌版</p>
       <p>你是炭灰色短毛猫 Webstar。带领七只族猫，在倒计时结束前把粮仓填到目标线。</p>
       <h3>追踪与扑击</h3>
       <p>用左下摇杆或 WASD 移动，拖动画面转头。嗅闻（E）找到金色踪迹，按住潜伏（Shift）接近，再朝猎物扑击（空格）。</p>
       <p>田鼠 +10　知更鸟 +15　野兔 +25</p>
       <h3>带猎物回营</h3>
       <p>点击右上角小地图或按 M 查看全图。上北下南，左西右东。蓝色箭头表示你的位置与朝向，橙点是营地。迷路时开启回营指引，跟随金色箭头走。</p><p>一次最多携带 5 只猎物。进入营地圈即可交付猎物、恢复生命和体温。暴风雪中雷达只显示你和营地。</p>
-      <h3>守卫族群</h3>
-      <p>正对敌人爪击（J）。击败红狐 +20，棕熊 +35。通过派遣（C）安排族猫捕猎或巡逻。红狐闯入营地后会破坏营地，听到警报请赶回支援。</p>
+      <h3>族猫与任务</h3>
+      <p>族猫头顶的第一行是名字，第二行是当前行动。按 C 或点击「派遣」可查看全族的行动、调整任务。</p>
+      <p>正对敌人爪击（J）。击败红狐 +20，棕熊 +35。红狐闯入营地后会破坏营地，听到警报请赶回支援。</p>
       <p>点击关卡名或按 P 暂停。按 R 重开本关。达标后可连点两次“提前结束”通关。</p>
       <form method="dialog"><button class="primary-btn">返回选关</button></form>
     </dialog>
@@ -2068,7 +2092,6 @@ THE SOFTWARE.
         }
         plume(tailPivot,[[0,0,0],[-.32,-.054,0],[-.57,-.041,0],[-.79,.012,0]],[.093,.085,.089,.088]);
         plume(tip,[[.032,-.008,0],[-.28,.097,.034],[-.56,.264,.087],[-.747,.274,.09],[-.86,.187,.061]],[.086,.087,.079,.07,.054,.004]);
-        const badge=mesh(g,new THREE.OctahedronGeometry(.115,0),new THREE.MeshBasicMaterial({color:0xf0b24d}),0,1.947);
         // Hide sub-pixel details in the distance, leaving the silhouette and coat intact.
         const detail=g.userData.detail=[];
         g.traverse(obj=>{
@@ -2081,7 +2104,7 @@ THE SOFTWARE.
         for(const leg of legs)detail.push(leg.shadow);
         g.userData.torso=torso;
         g.scale.setScalar(cc.scale);g.add(makeContactShadow(2.45,1.28));
-        return {g,legs,tailPivot,head,carryMesh,badge};
+        return {g,legs,tailPivot,head,carryMesh};
       }
       // Local +X points from tail to nose. Only this steering controller changes yaw.
       function angleDelta(a,b){return Math.atan2(Math.sin(b-a),Math.cos(b-a));}
@@ -2233,7 +2256,6 @@ THE SOFTWARE.
         cc.tailPivot = built.tailPivot;
         cc.head = built.head;
         cc.carryMesh = built.carryMesh;
-        cc.badge = built.badge;
         cc.homeAng = cc.ang;
         cc.defaultTask=cc.task;
         cc.x = Math.cos(cc.ang) * 3.6;
@@ -2247,6 +2269,138 @@ THE SOFTWARE.
         clanGroup.add(cc.mesh);
       });
       scene.add(clanGroup);
+      // The assignment stays selected while a temporary action (combat or delivery) takes priority.
+      const catJobs={
+        hunt:['外出捕猎','#97efbb'],deliver:['叼猎物回营','#ffda8e'],
+        patrol:['林间巡逻','#94ddff'],warm:['烤火休息','#ffcf8a'],home:['回营烤火','#ffcf8a'],
+        bear:['迎战棕熊','#ffab9c'],fox:['拦截红狐','#ffab9c'],defend:['保卫营地','#ffab9c']
+      };
+      function currentCatJob(c){
+        const foe=c.focus;
+        if(foe&&!foe.dying){
+          if(foe.isBear)return 'bear';
+          return foe.isRaider&&foe.enteredCamp?'defend':'fox';
+        }
+        if(c.task==='rest'&&!DAYS[dayIdx].isSpring){
+          const home=Math.hypot(c.x-3.6*Math.cos(c.homeAng),c.z-3.6*Math.sin(c.homeAng));
+          return home<.36?'warm':'home';
+        }
+        if(c.task==='patrol')return 'patrol';
+        return c.huntState==='return'?'deliver':'hunt';
+      }
+      const catLayer=document.getElementById('cat-labels');
+      for(const c of clanCats){
+        const el=document.createElement('div');
+        el.className='cat-label';el.hidden=true;el.dataset.cat=c.id;
+        el.innerHTML='<i class="cat-link"></i><div class="cat-card"><strong>'+c.cn+
+          '<small lang="en">'+c.name+'</small></strong><span class="cat-job"></span></div>';
+        const line=el.firstChild;
+        catLayer.prepend(line);catLayer.appendChild(el);
+        c.tag={el,job:el.querySelector('.cat-job'),line,point:new THREE.Vector3()};
+      }
+      // Trunks can conceal a head. Use the visible bark radius, not the larger walking clearance.
+      function catBehindTree(p){
+        const a=camera.position,dx=p.x-a.x,dz=p.z-a.z,len=dx*dx+dz*dz;
+        if(len<.01)return false;
+        function blocks(x,z,r){
+          const u=((x-a.x)*dx+(z-a.z)*dz)/len;
+          return u>0&&u<1&&(x-a.x-u*dx)**2+(z-a.z-u*dz)**2<r*r;
+        }
+        if(springCampGroup.visible&&blocks(0,0,.27))return true;
+        for(const tree of trees)if(blocks(tree.x,tree.z,.34*tree.s))return true;
+        return false;
+      }
+      // Reserve actual HUD rectangles, including the wrapping phone layout.
+      const labelObstacles=[...document.querySelectorAll('.hud-top .hud-group,.hud-sub-row>*,#map-open,#home-guide,#joystick-zone,.actions,#reticle')];
+      let uiBoxes=[],measureUI=true;
+      if(window.ResizeObserver){
+        const observer=new ResizeObserver(()=>{measureUI=true;});
+        for(const node of labelObstacles)observer.observe(node);
+      }
+      function updateCatLabels(){
+        if(state!=='playing')return;
+        const width=parseFloat(renderer.domElement.style.width),height=parseFloat(renderer.domElement.style.height);
+        const mobile=width<=700||height<=480,active=[],placed=[];
+        if(measureUI){
+          uiBoxes=labelObstacles.map(el=>el.getBoundingClientRect()).filter(b=>b.width&&b.height)
+            .map(b=>({l:Math.floor(b.left),r:Math.ceil(b.right),t:Math.floor(b.top),b:Math.ceil(b.bottom)}));
+          measureUI=false;
+        }
+        for(const c of clanCats){
+          const tag=c.tag,key=currentCatJob(c);
+          if(tag.key!==key){
+            tag.key=key;tag.job.textContent=catJobs[key][0];
+            tag.el.style.setProperty('--tone',catJobs[key][1]);
+            tag.line.style.setProperty('--tone',catJobs[key][1]);
+          }
+          if(tag.panel&&tag.panel.textContent!==catJobs[key][0])tag.panel.textContent=catJobs[key][0];
+          // Called after render: head.matrixWorld and the camera describe the same frame.
+          const p=tag.point.setFromMatrixPosition(c.head.matrixWorld);
+          const d=p.distanceTo(camera.position),fog=d*scene.fog.density;
+          if(!c.mesh.visible||fog>1.55||catBehindTree(p)){tag.line.hidden=tag.el.hidden=true;continue;}
+          p.applyMatrix4(camera.matrixWorldInverse);
+          const depth=-p.z;
+          if(depth<=camera.near){tag.line.hidden=tag.el.hidden=true;continue;}
+          p.applyMatrix4(camera.projectionMatrix);
+          if(Math.abs(p.x)>1||Math.abs(p.y)>1){tag.line.hidden=tag.el.hidden=true;continue;}
+          tag.x=(p.x+1)*width*.5;
+          const lift=((c.tallEars||c.lynxTips) ? .62 : .54)*c.scale;
+          tag.y=Math.max(4,(1-p.y-lift*camera.projectionMatrix.elements[5]/depth)*height*.5-3);
+          tag.distance=d;
+          tag.opacity=Math.min(1,1.23-.42*fog*fog,Math.max(.46,1.38-d*.013));
+          tag.compact=mobile||d>(tag.compact?9:11);
+          active.push(tag);
+        }
+        // Place the closest cat first. A fine line locates the head when cards need to stack.
+        active.sort((a,b)=>a.distance-b.distance);
+        for(const t of active){
+          const w=t.compact?86:136,h=t.compact?38:43;
+          const left=Math.max(5,Math.min(width-w-5,t.x-w/2)),top=Math.max(5,t.y-h-10);
+          let best=Infinity,x=left,y=top;
+          function trySpot(l,b){
+            const tx=Math.round(Math.max(5,Math.min(width-w-5,l))),ty=Math.round(Math.max(5,b));
+            if(ty+h>height-4)return;
+            let score=(tx-left)**2+1.18*(ty-top)**2;
+            if(ty>top+6)score+=width*width+height*height;
+            if(t.lastX!==undefined)score+=.18*((tx-t.lastX)**2+(ty-t.lastY)**2);
+            if(score>=best)return;
+            for(const q of placed)if(tx<q.r+4&&tx+w>q.l-4&&ty<q.b+4&&ty+h>q.t-4)return;
+            for(const q of uiBoxes){
+              if(tx<q.r+4&&tx+w>q.l-4&&ty<q.b+4&&ty+h>q.t-4)return;
+            }
+            best=score;x=tx;y=ty;
+          }
+          trySpot(left,top);
+          if(best===Infinity){
+            const xs=[left],ys=[top];
+            for(let offset=w+5;offset<width;offset+=w+5)xs.push(left-offset,left+offset);
+            for(const q of placed){xs.push(q.l-w-5,q.r+5);ys.push(q.t-h-5);}
+            for(const q of uiBoxes){
+              if(left<q.r+4&&left+w>q.l-4&&top<q.b+4&&top+h>q.t-4){
+                xs.push(q.l-w-5,q.r+5);ys.push(q.t-h-5,q.b+5);
+              }
+            }
+            for(const l of xs)for(const b of ys)trySpot(l,b);
+            // If a narrow view is crowded, search the remaining rows.
+            if(best===Infinity||y>top+6){
+              for(let b=5;b<=height-h-5;b+=h+5)for(let l=5;l<=width-w-5;l+=w+5)trySpot(l,b);
+            }
+          }
+          t.lastX=x;t.lastY=y;
+          placed.push({l:x,t:y,r:x+w,b:y+h});
+          const startX=Math.max(x+10,Math.min(x+w-10,t.x)),startY=y+(t.y>y+h/2?h:0);
+          const dx=t.x-startX,dy=t.y-startY;
+          t.el.classList.toggle('compact',t.compact);
+          t.el.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0)';
+          t.el.style.opacity=t.opacity.toFixed(2);
+          t.line.style.height=Math.hypot(dx,dy).toFixed(1)+'px';
+          t.line.style.opacity=(t.opacity*.83).toFixed(2);
+          t.line.style.transform='translate3d('+Math.round(startX)+'px,'+startY+'px,0) rotate('+Math.atan2(-dx,dy)+'rad)';
+          t.line.hidden=t.el.hidden=false;
+        }
+      }
+
+
 
       // A fixed forest layout keeps landmarks stable after a restart. Batch repeated geometry.
       const trees=[], matrixNode=new THREE.Object3D();
@@ -3034,7 +3188,7 @@ THE SOFTWARE.
           clearInput();resetEarlyFinishBtn();clanPanel.classList.remove('show');
         }
         if(state==='paused')syncPausePicker();
-        for(const el of document.querySelectorAll('.hud-top,.controls,#reticle,#toast,#clan-panel')){
+        for(const el of document.querySelectorAll('.hud-top,.controls,#reticle,#toast,#clan-panel,#cat-labels')){
           el.style.visibility=state==='playing'?'visible':'hidden';
         }
         lastTs=performance.now();
@@ -3878,7 +4032,6 @@ THE SOFTWARE.
         let restingCount = 0;
 
         for (const cc of clanCats) {
-          cc.badge.rotation.y += dt * 2.2;
           if (cc.catAtkCd === undefined) cc.catAtkCd = 0;
           if (cc.catAtkCd > 0) cc.catAtkCd -= dt;
           let speed = 0;
@@ -3902,7 +4055,6 @@ THE SOFTWARE.
           cc.focus=fightTarget;
           if (fightTarget) {
             // Rush to fight the fox!
-            cc.badge.material.color.setHex(0xff5b52);
             cc.carryMesh.visible = false;
             cc.targetX = fightTarget.x + Math.cos(cc.homeAng)*.58;
             cc.targetZ = fightTarget.z + Math.sin(cc.homeAng)*.58;
@@ -3921,14 +4073,12 @@ THE SOFTWARE.
             }
           } else if (cc.task === 'rest' && !DAYS[dayIdx].isSpring) {
             restingCount++;
-            cc.badge.material.color.setHex(0xf0b24d);
             cc.carryMesh.visible = false;
             cc.targetX = Math.cos(cc.homeAng) * 3.6;
             cc.targetZ = Math.sin(cc.homeAng) * 3.6;
             speed = 4.2;
           } else if (cc.task === 'patrol') {
 
-            cc.badge.material.color.setHex(0xff8e7a);
             cc.carryMesh.visible = false;
             cc.ang += dt * 0.36;
             cc.targetX = Math.cos(cc.ang) * 14.2;
@@ -3936,7 +4086,6 @@ THE SOFTWARE.
             speed = 5.0;
           } else {
             // Hunt cycle: walk out into forest -> catch prey -> carry prey & walk ALL the way back to camp!
-            cc.badge.material.color.setHex(0x7ee29f);
             if (cc.huntState === 'out') {
               cc.carryMesh.visible = false;
               cc.ang += dt * 0.16;
@@ -4325,7 +4474,7 @@ THE SOFTWARE.
                 <span class="coat-dot" style="background:${cc.colorHex};"></span>
                 ${cc.name} <span style="font-weight:500;font-size:10.5px;color:#9eb3c4;">${cc.cn} · ${cc.breed}</span>
               </div>
-              <span class="clan-status">${TASK_LABELS[cc.task]}</span>
+              <span class="clan-status">${catJobs[currentCatJob(cc)][0]}</span>
             </div>
             <div class="task-pills">
               <button class="task-pill ${cc.task === 'hunt' ? 'active' : ''}" data-task="hunt">捕猎</button>
@@ -4333,6 +4482,7 @@ THE SOFTWARE.
               ${DAYS[dayIdx].isSpring ? '' : `<button class="task-pill ${cc.task === 'rest' ? 'active' : ''}" data-task="rest">烤火</button>`}
             </div>
           `;
+          cc.tag.panel=row.querySelector('.clan-status');
           row.querySelectorAll('.task-pill').forEach((btn) => {
             btn.addEventListener('click', () => {
               Sound.init();
@@ -4369,6 +4519,7 @@ THE SOFTWARE.
       });
 
       function syncViewportSize() {
+        measureUI=true;
         const vv = window.visualViewport;
         const w = vv ? Math.round(vv.width) : window.innerWidth;
         const h = vv ? Math.round(vv.height) : window.innerHeight;
@@ -4408,6 +4559,7 @@ THE SOFTWARE.
             const step=Math.min(delta,1/30);delta-=step;if(delta<1e-8)delta=0;update(step,delta===0);
           }
           renderer.render(scene,camera);
+          updateCatLabels();
         }
         lastTs=ts;
         requestAnimationFrame(loop);
