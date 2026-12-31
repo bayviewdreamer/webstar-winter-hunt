@@ -50,6 +50,16 @@ class Forest extends Room {
   lobby(){
     this.broadcast('seats',[this.world.teams.map(t=>t.online?t.name:''),this.running,this.users.keys().next().value??-1])
   }
+  onDrop(client){
+    if(client.userData?.i!==undefined&&this.world.winner<0)this.allowReconnection(client,20)
+  }
+  onReconnect(client){
+    const i=client.userData.i
+    this.users.set(i,client)
+    client.send('seat',[i,bases,this.world.goal])
+    this.lobby()
+    if(this.running)client.send('frame',this.world.snapshot())
+  }
   onLeave(client){
     const i=client.userData?.i
     if(i!==undefined&&this.users.get(i)===client){
@@ -59,7 +69,7 @@ class Forest extends Room {
 }
 const file=name=>fileURLToPath(new URL(name,import.meta.url))
 const server=new Server({
-  greet:false,transport:new WebSocketTransport({maxPayload:4096}),
+  greet:false,transport:new WebSocketTransport({maxPayload:4096,pingInterval:7000,pingMaxRetries:4}),
   express:app=>{
     app.get('/',(req,res)=>res.set('Cache-Control','no-cache').sendFile(file('index.html')))
     app.get('/colyseus.js',(req,res)=>res.sendFile(file('node_modules/@colyseus/sdk/dist/colyseus.js')))
