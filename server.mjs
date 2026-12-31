@@ -1,14 +1,33 @@
 import { Server, Room, ServerError } from '@colyseus/core'
 import { WebSocketTransport } from '@colyseus/ws-transport'
-import { randomBytes } from 'node:crypto'
+import { randomBytes,randomInt } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { World,bases } from './world.mjs'
 
+// A spoken code names a live room on this single free instance. A link
+// uses a separate persistent-for-this-match ID, so reusing a word never
+// sends an old invitation to a different class.
+const codes=new Map()
+const normalize=v=>typeof v==='string'?v.normalize('NFKC').trim().toUpperCase():''
+const valid=v=>/^[A-Z0-9\p{Script=Han}]{2,8}$/u.test(v)
+function freeNumber(){
+  const first=randomInt(9000)
+  for(let i=0;i<9000;i++){
+    const v=String(1000+(first+i)%9000)
+    if(!codes.has(v))return v
+  }
+  throw new ServerError(503,'请稍后再建房')
+}
 class Forest extends Room {
   maxClients=5
   maxMessagesPerSecond=36
-  onCreate(){
-    this.roomId=randomBytes(4).toString('hex').toUpperCase()
+  onCreate(opts){
+    const code=normalize(opts.word)||freeNumber()
+    if(!valid(code))throw new ServerError(400,'房间码格式不对')
+    if(codes.has(code))throw new ServerError(409,'该房间码正在使用')
+    this.roomId=randomBytes(10).toString('hex').toUpperCase()
+    this.word=code
+    codes.set(code,this.roomId)
     this.setPrivate(true)
     this.users=new Map()
     this.running=false
@@ -37,6 +56,9 @@ class Forest extends Room {
       if(this.world.tick%2===0||this.world.winner>=0)this.broadcast('frame',this.world.snapshot())
     },50)
   }
+  onDispose(){
+    if(codes.get(this.word)===this.roomId)codes.delete(this.word)
+  }
   onAuth(client,o){
     const nick=typeof o?.nick==='string'?o.nick.trim():''
     if(!/^[\p{L}\p{N}_-]{1,12}$/u.test(nick)||nick==='电脑')throw new ServerError(400,'昵称需为 1–12 个字母、汉字或数字')
@@ -48,7 +70,7 @@ class Forest extends Room {
     if(this.world.winner>=0)client.send('frame',this.world.snapshot())
   }
   lobby(){
-    this.broadcast('seats',[this.world.teams.map(t=>t.online?t.name:''),this.running,this.users.keys().next().value??-1])
+    this.broadcast('seats',[this.world.teams.map(t=>t.online?t.name:''),this.running,this.users.keys().next().value??-1,this.word])
   }
   onDrop(client){
     if(client.userData?.i!==undefined&&this.world.winner<0)this.allowReconnection(client,20)
@@ -73,7 +95,14 @@ const server=new Server({
   express:app=>{
     app.get('/',(req,res)=>res.set('Cache-Control','no-cache').sendFile(file('index.html')))
     app.get('/colyseus.js',(req,res)=>res.sendFile(file('node_modules/@colyseus/sdk/dist/colyseus.js')))
-    app.get('/health',(req,res)=>res.json({ok:true}))
+    app.get('/room-code',(req,res)=>{
+      res.set('Cache-Control','no-store')
+      const code=normalize(req.query.code)
+      const id=valid(code)&&codes.get(code)
+      if(!id)return res.status(404).json({found:false})
+      res.json({id})
+    })
+    app.get('/health' ,(req,res)=>res.json({ok:true}))
   }
 })
 server.define('forest',Forest)
