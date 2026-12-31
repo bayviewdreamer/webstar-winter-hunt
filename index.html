@@ -4516,6 +4516,7 @@ body.net #map-open,body.net #home-guide,body.net .hud-top{display:none!important
         if(e.ctrlKey||e.altKey||e.metaKey||guide.open||elN('lobby').open)return;
         if(state==='online'){
           if(k==='m'||k==='escape'){if(!e.repeat)toggleTactics();return;}
+          if(elN('tactics').open)return;
           if(k==='f')netAct('follow');
           if(k==='g')netAct('guard');
         }
@@ -4733,7 +4734,7 @@ body.net #map-open,body.net #home-guide,body.net .hud-top{display:none!important
       window.addEventListener('orientationchange', () => setTimeout(syncViewportSize, 120));
       if (window.visualViewport) window.visualViewport.addEventListener('resize', syncViewportSize);
       document.addEventListener('touchmove', (e) => {
-        if (!e.target.closest('#clan-panel,.overlay,#guide,#forest-map')) e.preventDefault();
+        if (!e.target.closest('#clan-panel,.overlay,#guide,#forest-map,.pineBox')) e.preventDefault();
       }, { passive: false });
       document.addEventListener('gesturestart', (e) => e.preventDefault());
 
@@ -4770,8 +4771,11 @@ body.net #map-open,body.net #home-guide,body.net .hud-top{display:none!important
         return sdkPromise;
       }
       const showNote=t=>elN('noteN').textContent=t;
-      function netAct(a,v){if(net.room&&net.me>=0&&!net.ended)net.room.send('act',[a,v??null]);}
-      function resetN(){location.replace(location.pathname);}
+      function netAct(a,v){if(net.room&&net.me>=0&&!net.ended&&!net.offline)net.room.send('act',[a,v??null]);}
+      function resetN(){
+        if(net.room)net.room.leave();
+        location.replace(location.pathname);
+      }
       function openLobby(){
         Sound.init();
         try{elN('nickname').value=localStorage.getItem('webstarNick')||'';}catch{}
@@ -4780,7 +4784,9 @@ body.net #map-open,body.net #home-guide,body.net .hud-top{display:none!important
       elN('openNet').onclick=openLobby;
       elN('lobby').oncancel=e=>{if(net.room||net.pending)e.preventDefault();};
       elN('leaveLobby').onclick=()=>net.room||net.pending?resetN():elN('lobby').close();
-      elN('againN').onclick=()=>location.replace(location.pathname+'#lobby');
+      elN('againN').onclick=()=>{
+        history.replaceState(null,'',location.pathname+'#lobby');location.reload();
+      };
       elN('quitN').onclick=()=>{if(confirm('确定退出？其他玩家可继续，空位由电脑接手。'))resetN();};
       elN('soundN').onclick=()=>{Sound.muted=!Sound.muted;elN('soundN').textContent=Sound.muted?'开启音效':'静音';};
       elN('copyN').onclick=async()=>{
@@ -4819,7 +4825,7 @@ body.net #map-open,body.net #home-guide,body.net .hud-top{display:none!important
         try{
           await sdk();const c=new window.Colyseus.Client(location.origin);
           const room=join?await c.joinById(code,{nick}):await c.create('forest',{nick});
-          net.room=room;
+          net.room=room;room.reconnection.minUptime=0;
           try{localStorage.setItem('webstarNick',nick);}catch{}
           elN('loginN').hidden=true;elN('chooseN').hidden=false;
           elN('roomIdN').textContent='房间 '+room.roomId;
@@ -4836,6 +4842,8 @@ body.net #map-open,body.net #home-guide,body.net .hud-top{display:none!important
               netFinish(sides[f[1]]+'获胜',team[0]+(team[2]>=net.goal?'率先完成食物目标。':'攻破了敌方营地。')+'　'+f[2].map((t,i)=>sides[i]+' '+t[2]).join(' · '));
             }else if(net.loaded)receiveN(f);
           });
+          room.onDrop(()=>{clearInput();net.offline=true;tipN('连接中断，正在重新连接…');net.until=Infinity;});
+          room.onReconnect(()=>{net.offline=false;tipN('已回到原来的族群');});
           room.onLeave(()=>netFinish('连接已断开','本局房间码 '+room.roomId+'。如仍有朋友在线，可返回大厅并重新加入。'));
           elN('beginN').onclick=()=>room.send('begin');
         }catch(e){
@@ -5022,7 +5030,7 @@ body.net #map-open,body.net #home-guide,body.net .hud-top{display:none!important
         if(elN('tactics').open){paintN('bigN');updateRivals();}
       }
       function netStep(dt){
-        if(!net.frame||net.ended)return;
+        if(!net.frame||net.ended||net.offline)return;
         timeNow+=dt;attackCd=Math.max(0,attackCd-dt);net.scent=Math.max(0,net.scent-dt);
         const now=performance.now();
         if(now>net.until)elN('netTip').hidden=true;
