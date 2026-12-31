@@ -1085,10 +1085,101 @@ THE SOFTWARE.
     .cat-link:after{content:"";position:absolute;bottom:-1px;left:-1.5px;width:5px;height:5px;
       transform:rotate(45deg);background:inherit;box-shadow:0 0 2px #06111e}
     .clan-status{white-space:nowrap;flex-shrink:0}
+.mode-split{display:grid;grid-template-columns:1.26fr 1fr;gap:10px}
+.mode-split #btn-start{padding:0 6px;gap:6px;font-size:16px}
+.mode-split #btn-start svg:last-child{display:none}
+#openNet,.pineBox button,#netLayer button{cursor:pointer;border-radius:10px;font-size:14px;line-height:1.3;font-family:inherit;font-weight:600;color:#fff5db;border:1px solid #9db6c455;background:#19344a;padding:10px;white-space:nowrap;touch-action:manipulation}
+#openNet{display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;color:#d9ffed;background:linear-gradient(#275951,#173c39);border-color:#82b9a0}
+.pineBox{margin:auto;width:min(440px,94vw);max-height:94dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;box-sizing:border-box;color:#ffefd2;background:radial-gradient(circle at top right,#224344,#102334 57%,#0c1928);border:1px solid #9c8966;border-radius:20px;padding:clamp(16px,3vw,28px);box-shadow:0 18px 80px #040e17aa}
+.pineBox::backdrop{background:#04101cba;backdrop-filter:blur(5px)}
+.pineBox small,.pineBox strong{letter-spacing:.13em;color:#f4ce91;font-weight:bold}
+.pineBox h2{margin:12px 0;font:600 28px/1.25 'Songti SC',serif}
+.pineBox h3{font-size:14px;margin:10px 0}
+.pineBox p,.faintN{font-size:13px;color:#bcd0d8;line-height:1.65;margin:12px 0}
+.faintN{text-align:center;font-size:12px}
+.pineBox label{font-size:13px}
+.pineBox input{display:block;margin:8px 0;padding:12px;width:100%;min-width:0;font-family:inherit;font-size:16px;border-radius:10px;border:1px solid #46707c;background:#081826;color:white;user-select:text;touch-action:auto}
+#inviteCode{text-transform:uppercase;letter-spacing:.14em}
+.netLine{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#noteN{color:#ffda93;font-size:13px;line-height:1.55;margin-top:10px}
+.pineBox .goldN{background:#f2c47b;color:#261c12;width:100%;font-size:16px;margin-top:10px;padding:13px}
+.pineBox button:disabled{opacity:.6;cursor:default}
+.pineBox button:not(:disabled):hover,#netLayer button:hover,#openNet:hover{filter:brightness(1.22)}
+#seatsN,#rivals{display:grid;gap:6px;margin:10px 0}
+#seatsN button,#rivals button{display:flex;gap:7px;align-items:center;border-left:4px solid var(--side);text-align:left}
+#seatsN span,#rivals span{flex:1;text-overflow:ellipsis;overflow:hidden;color:#c8d5db;font-weight:400}
+#seatsN button.on,#rivals button.on,#orders button.on{opacity:1;color:#ffe3a4;border-color:#ffd78b;background:#52412f}
+#netLayer{position:absolute;inset:0;z-index:26;pointer-events:none;font-size:14px;text-shadow:0 1px 2px #091623}
+#netLayer button{pointer-events:auto;background:#102336eb}
+.pineChip,#netDown{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));border-radius:12px;background:#0a1e30eb;border:1px solid #d7e6ff44;color:#fff5da;padding:9px 13px;line-height:1.65}
+#netLayer #miniN{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:clamp(110px,16vw,168px);padding:4px;border-radius:19px;font-size:12px;letter-spacing:.1em}
+#mapN,#bigN{display:block;width:100%;height:auto;aspect-ratio:1}
+#orders{position:absolute;display:flex;gap:5px;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 95px)}
+#netLayer #tacticsN,.pineBox .dangerN{background:#80372a;color:#ffe5c8}
+#netTip,#netDown{left:50%;transform:translateX(-50%);width:max-content;max-width:92%;text-align:center;top:27%;border-color:#d6ad70}
+#netDown{top:53%;background:#321c21ed}
+#quickN{margin-top:5px}
+#tactics{width:min(734px,96vw)}
+#warGrid{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:16px}
+.netPair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#netTags span{position:absolute;background:#0a192ce8;border-radius:7px;padding:4px 7px;transform:translate(-50%,-100%);font-size:12px;white-space:nowrap}
+body.net .controls,body.net #cat-labels,body.net #reticle{visibility:visible!important}
+body.net #map-open,body.net #home-guide,body.net .hud-top{display:none!important}
+.pineBox [hidden],#netLayer [hidden],#netLayer[hidden]{display:none!important}
+@media(max-width:650px),(max-height:480px){
+#netLayer{font-size:12px}
+#netStats{padding:6px 8px;line-height:1.6}
+#orders{top:calc(max(12px,env(safe-area-inset-top)) + 77px);gap:3px}
+#netLayer button{padding:8px 9px;font-size:12px}
+#netLayer #miniN{width:clamp(84px,25vw,106px);font-size:10px}
+#netTip{top:calc(max(12px,env(safe-area-inset-top)) + 118px);padding:5px}
+#openNet,.mode-split #btn-start{font-size:14px;letter-spacing:0}
+}
+@media(max-width:585px){#warGrid{display:block}#bigN{max-width:235px;margin:auto}.pineBox button{padding:8px;font-size:13px}.pineBox{padding:13px}}
   </style>
 </head>
 <body>
-  <div id="game-wrap">
+  <div id="game-wrap">    <dialog id="lobby" class="pineBox">
+      <div class="netLine"><small>WEBSTAR　/　五族联机</small><button id="leaveLobby" aria-label="返回首页">关闭</button></div>
+      <section id="loginN">
+        <h2>松林集会</h2>
+        <p>最多五位族长，每人指挥七只族猫。率先将 800 食物送回营地，或攻破一座敌营即可获胜。</p>
+        <label>族长昵称<input id="nickname" maxlength="12" autocomplete="nickname" placeholder="输入 1–12 个字，请勿使用真名"></label>
+        <button class="goldN" id="newRoom">创建房间</button>
+        <div class="faintN">或使用朋友的房间码</div>
+        <div class="netLine"><input id="inviteCode" maxlength="8" placeholder="8 位房间码" autocapitalize="characters"><button id="joinRoom">加入房间</button></div>
+      </section>
+      <section id="chooseN" hidden>
+        <h2>选择你的族群</h2>
+        <div class="netLine"><strong id="roomIdN"></strong><button id="copyN">复制邀请链接</button></div>
+        <div id="seatsN"></div>
+        <button id="beginN" class="goldN" hidden>开始对局</button>
+        <p>空位由电脑暂代。开局后，朋友仍可加入接手。所有人离开后房间将关闭。</p>
+      </section>
+      <div id="noteN" role="status"></div>
+    </dialog>
+    <div id="netLayer" hidden>
+      <div id="netStats" class="pineChip"><b id="nClan"></b><div id="nFood"></div><div id="nHome"></div></div>
+      <button id="miniN" aria-label="展开北向地图和族群指令"><canvas id="mapN" width="320" height="320"></canvas><span>地图 · 指挥</span></button>
+      <div id="orders"><button data-do="follow">召集</button><button data-do="hunt">捕猎</button><button data-do="guard">守营</button><button id="tacticsN">出击</button></div>
+      <div id="netTip" class="pineChip" role="status" hidden><span id="msgN"></span><div id="quickN"><button data-reply="ask">询问</button><button data-reply="allow">放行</button><button data-reply="raid">反攻</button><button data-reply="close">关闭</button></div></div>
+      <div id="netTags"></div>
+      <div id="netDown" hidden></div>
+    </div>
+    <dialog id="tactics" class="pineBox">
+      <div class="netLine"><small id="netCode"></small><button id="backN">返回战场</button></div>
+      <div id="warGrid">
+        <div><canvas id="bigN" width="680" height="680"></canvas>
+        <div class="faintN">▲ 自己　◎ 本营　◆ 族长　· 族猫</div></div>
+        <div><h3>选择交涉或进攻的族群</h3><div id="rivals"></div>
+        <div class="netPair"><button data-dip="ask">来意是什么？</button><button data-dip="pass">我想借道</button><button data-dip="peace">我来求和</button><button data-dip="allow">放行 45 秒</button><button data-dip="warn">请离开</button><button data-dip="raid" class="dangerN">全族冲锋</button></div>
+        </div>
+      </div>
+      <p>先交付 800 食物或攻破敌营即胜。靠近猎物后爪击，回本营交付。放行期间族猫不会主动攻击对方。打开地图时战斗继续。</p>
+      <div class="netLine"><button id="quitN">退出对局</button><button id="soundN">静音</button><button data-do="home">全员回营</button></div>
+    </dialog>
+    <dialog id="resultN" class="pineBox"><small>WEBSTAR　/　五族联机</small><h2 id="endN"></h2><p id="reportN"></p><button id="againN" class="goldN">返回大厅</button></dialog>
+
     <div id="three-container" aria-label="Webstar 第一人称松林狩猎画面"></div>
 
 
@@ -1253,7 +1344,8 @@ THE SOFTWARE.
         <div class="chapter"><span>选择关卡</span><button id="guide-open"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6V20"/></svg>狩猎指南</button></div>
         <div class="level-picker" id="title-level-picker"></div>
         <div id="mission"></div>
-        <button class="primary-btn" id="btn-start"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><ellipse cx="4.2" cy="9" rx="2.25" ry="3.2" transform="rotate(-25 4 9)"/><ellipse cx="9.3" cy="5" rx="2.3" ry="3.4"/><ellipse cx="15" cy="5" rx="2.3" ry="3.4"/><ellipse cx="20" cy="9" rx="2.25" ry="3.2" transform="rotate(25 20 9)"/><path d="M12 10C8 10 3 16 4.6 19.5S10 20 12 20s6 3 7.4-.5S16 10 12 10"/></svg><span>开始狩猎</span><svg width="23" height="18" viewBox="0 0 23 18" stroke="currentColor" stroke-width="1.7" fill="none"><path d="M1 9h20m-7-7 7 7-7 7"/></svg></button>
+        <div class="mode-split"><button class="primary-btn" id="btn-start"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><ellipse cx="4.2" cy="9" rx="2.25" ry="3.2" transform="rotate(-25 4 9)"/><ellipse cx="9.3" cy="5" rx="2.3" ry="3.4"/><ellipse cx="15" cy="5" rx="2.3" ry="3.4"/><ellipse cx="20" cy="9" rx="2.25" ry="3.2" transform="rotate(25 20 9)"/><path d="M12 10C8 10 3 16 4.6 19.5S10 20 12 20s6 3 7.4-.5S16 10 12 10"/></svg><span>开始狩猎</span><svg width="23" height="18" viewBox="0 0 23 18" stroke="currentColor" stroke-width="1.7" fill="none"><path d="M1 9h20m-7-7 7 7-7 7"/></svg></button>
+          <button id="openNet"><svg viewBox="0 0 32 30" width="23" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="16" cy="7" r="4"/><circle cx="5" cy="11" r="3"/><circle cx="27" cy="11" r="3"/><path d="M8 25v-3a8 8 0 0 1 16 0v3zM5 23H1v-2a5 5 0 0 1 6-5m20 7h4v-2a5 5 0 0 0-6-5"/></svg>五族联机</button></div>
       </main>
     </div>
     <dialog id="guide">
@@ -1867,7 +1959,10 @@ THE SOFTWARE.
         geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
         geo.setIndex(indices);geo.computeVertexNormals();return geo;
       }
+      const coatCache=new Map();
       function catCoat(c,part,rand){
+        const cacheKey=c.id+'-'+part;
+        if(coatCache.has(cacheKey))return coatCache.get(cacheKey);
         const tile=document.createElement('canvas'),face=part==='face',body=part==='body';
         const size=tile.width=tile.height=body?512:256;
         const ctx=tile.getContext('2d',{willReadFrequently:true}),hex=t=>'#'+new THREE.Color(t).getHexString();
@@ -1920,7 +2015,7 @@ THE SOFTWARE.
         }
         ctx.putImageData(layer,0,0);
         const map=new THREE.CanvasTexture(tile);map.anisotropy=2;
-        return new THREE.MeshLambertMaterial({map,color:0xcecece,emissive:0x080808});
+        const coatMat=new THREE.MeshLambertMaterial({map,color:0xcecece,emissive:0x080808});coatCache.set(cacheKey,coatMat);return coatMat;
       }
       function catIris(c,blind){
         const tile=document.createElement('canvas');tile.width=192;tile.height=136;
@@ -2277,6 +2372,7 @@ THE SOFTWARE.
         bear:['迎战棕熊','#ffab9c'],fox:['拦截红狐','#ffab9c'],defend:['保卫营地','#ffab9c']
       };
       function currentCatJob(c){
+        if(state==='online')return c.onlineJob||'defend';
         const foe=c.focus;
         if(foe&&!foe.dying){
           if(foe.isBear)return 'bear';
@@ -2312,14 +2408,14 @@ THE SOFTWARE.
         return false;
       }
       // Reserve actual HUD rectangles, including the wrapping phone layout.
-      const labelObstacles=[...document.querySelectorAll('.hud-top .hud-group,.hud-sub-row>*,#map-open,#home-guide,#joystick-zone,.actions,#reticle')];
+      const labelObstacles=[...document.querySelectorAll('.hud-top .hud-group,.hud-sub-row>*,#map-open,#home-guide,#joystick-zone,.actions,#reticle,#netStats,#miniN,#orders,#netTip')];
       let uiBoxes=[],measureUI=true;
       if(window.ResizeObserver){
         const observer=new ResizeObserver(()=>{measureUI=true;});
         for(const node of labelObstacles)observer.observe(node);
       }
       function updateCatLabels(){
-        if(state!=='playing')return;
+        if(!['playing','online'].includes(state))return;
         const width=parseFloat(renderer.domElement.style.width),height=parseFloat(renderer.domElement.style.height);
         const mobile=width<=700||height<=480,active=[],placed=[];
         if(measureUI){
@@ -2692,7 +2788,7 @@ THE SOFTWARE.
             const w=.95+hairRand()*(rows.length-3),i=Math.floor(w),k=w-i;
             const row=rows[i].map((v,q)=>v+(rows[i+1][q]-v)*k);
             const [ax,ay,h,r]=row,v=hairRand(),sy=-Math.cos(2*Math.PI*v),sz=Math.sin(2*Math.PI*v);
-            const l=(hare?.046:.024)*(.52+hairRand())*(node===body?1:.46);
+            const l=(kind==="bear"?.106:kind==="fox"?.067:hare?.046:.024)*(.52+hairRand())*(node===body?1:.46);
             const y0=ay+h*sy,z0=r*sz,n=b.p.length/3;
             const tone=tint(ax,y0,z0,0,v).multiplyScalar(.65+hairRand()*.38);
             const f=l*.115;
@@ -2728,7 +2824,71 @@ THE SOFTWARE.
             cord(head,k%2?0xf0dfca:0xc7b39b,[[x,y-.009*k,z*side],[x+.04,y+a*.56,(z+r*.52)*side],[x-.012*k,y+a-.027,(z+r*(1-.05*k))*side]],.0027,.05);
           }
         }
-        if(hare){
+        if(kind==='bear'||kind==='fox'){
+          const bear=kind==='bear',ink=0x201a1a,cream=bear?0xb78c67:0xffebce;
+          const coat=(x,y,z)=>{
+            const t=THREE.MathUtils.smoothstep(y,bear?.62:.72,bear?2.04:1.44);
+            const c=bear?mix(0x37231d,0x935630,t):mix(0xb85020,0xe57833,t);
+            if(!bear)c.lerp(col(cream),THREE.MathUtils.smoothstep(.94-y+x*.07,0,.19));
+            return c.multiplyScalar(.92+.085*Math.sin(51*x+37*y+21*z));
+          };
+          shape(body,bear?[[-1.39,1.25,.05,.06],[-1.29,1.25,.49,.41],[-.98,1.3,.7,.65],[-.57,1.28,.76,.73],[-.1,1.26,.72,.7],[.34,1.36,.8,.72],[.68,1.43,.86,.71],[1.06,1.47,.66,.59],[1.43,1.51,.43,.42],[1.55,1.51,.05,.04]]:
+            [[-1.04,1,.03,.04],[-.93,1,.31,.245],[-.64,1.04,.408,.326],[-.31,1.054,.337,.276],[.12,1.03,.377,.29],[.47,1.04,.436,.338],[.71,1.073,.402,.322],[.915,1.19,.318,.27],[1.04,1.23,.042,.03]],coat);
+          const tail=joint(body,'tail',bear?-1.25:-.86,bear?1.4:1.05);
+          if(bear)oval(tail,0x4e301f,-.095,0,0,.16,.154,.148,0,0,true);
+          else{
+            shape(tail,[[-1.64,-.49,.018,.016],[-1.47,-.554,.143,.105],[-1.23,-.57,.233,.192],[-.91,-.528,.28,.25],[-.57,-.378,.237,.203],[-.26,-.147,.194,.159],[0,0,.135,.104],[.1,0,.05,.02]],
+            (x,y)=>x<-1.21?mix(0xfff0d9,0xefc597,(x+1.6)*2):mix(0x843a1e,0xe27a3a,y+.9));
+            oval(body,(x,y)=>mix(cream,0xcd612a,(y-1.18)*3),.816,1.081,0,.262,.4,.276,-.34,0,true);
+          }
+          const head=joint(body,'head',bear?1.37:1.04,bear?1.57:1.328);
+          const face=(x,y,z)=>bear?mix(0x52301e,0x97643b,y+.55):
+            mix(cream,0xdb5923,(y+.154+.05*Math.cos(x*11)-.18*Math.abs(z))*9);
+          shape(head,bear?[[-.55,.037,.12,.103],[-.38,.04,.44,.442],[-.09,.03,.529,.5],[.19,.023,.471,.452],[.385,-.038,.306,.327],[.52,-.093,.123,.173],[.55,-.126,.02,.03]]:
+            [[-.364,.01,.045,.045],[-.285,0,.269,.257],[-.107,0,.335,.35],[.074,0,.30,.301],[.232,-.024,.212,.208],[.34,-.066,.148,.132],[.48,-.065,.06,.073],[.51,-.07,.015,.012]],face);
+          if(bear)oval(head,x=>mix(0x966843,0xd4aa78,(x-.26)*2),.474,-.125,0,.38,.244,.273,-.09,0,true);
+          const nx=bear?.81:.507,ny=bear?-.08:-.057;
+          oval(head,ink,nx,ny,0,bear?.108:.059,bear?.118:.052,bear?.18:.079,.1);
+          oval(head,0x76625a,nx+.022,ny+(bear?.099:.042),0,.028,.009,bear?.092:.03);
+          const jaw=joint(head,'jaw',bear?.28:.155,bear?-.269:-.138);
+          oval(jaw,0x311c1a,bear?.245:.16,0,0,bear?.268:.157,bear?.076:.043,bear?.208:.098);
+          oval(jaw,cream,bear?.225:.136,bear?-.068:-.04,0,bear?.276:.17,bear?.108:.058,bear?.209:.103,0,0,true);
+          for(const s of [-1,1]){
+            const ear=joint(head,'ear'+s,bear?-.206:-.143,bear?.381:.186,s*(bear?.349:.191));
+            ear.rotation.x=.25*s;
+            if(bear){
+              oval(ear,0x492b1d,0,.047,0,.113,.209,.164,-.24,0,true);
+              oval(ear,0x281c18,.066,.083,0,.065,.123,.102,-.21);
+            }else{
+              shape(ear,[[-.105,0,.012,.009],[.019,0,.105,.159],[.145,0,.089,.13],[.323,.007,.052,.066],[.44,.006,.006,.004]],
+                (x,y)=>mix(0xd4682e,ink,(y-.128)*10),1.716);
+              oval(ear,0x884333,.055,.152,0,.047,.198,.094,.194,0,true);
+              oval(ear,0xe1a576,.082,.133,0,.03,.119,.072,.17,0,true);
+              whiskers(head,.367,-.106,.109,s,.264);
+            }
+            const [ex,ey,ez]=bear?[.347,.102,.312]:[.214,.052,.206];
+            eyes(head,ex,ey,ez,bear?.056:.046,s,ink);
+            oval(head,bear?0x855432:0xfba353,ex-.025,ey+.075,ez*s,bear?.118:.087,.042,.061,-.18,-s*.76,true);
+            oval(head,0x0d0c0b,nx+(bear?.082:.046),ny,s*(bear?.087:.034),bear?.029:.012,bear?.04:.015,bear?.044:.017);
+            cord(head,ink,[[nx-.04,ny-.081,0],[nx-.123,ny-.107,s*(bear?.2:.107)],[ex,ny-.119,s*(bear?.238:.165)]],bear?.016:.008);
+            for(const front of [true,false]){
+              const id=(front?'f':'b')+s,base=bear?1.29:.979;
+              const leg=joint(body,'leg'+id,front?(bear?.788:.592):(bear?-.87:-.71),base,s*(bear?.4:.206));
+              const w=bear?.278:.126,l=base*.47;
+              oval(leg,coatLeg,0,-l*.39,0,w*(front?1.08:1.36),l*.98,w,front?-.09:.194,0,true);
+              function coatLeg(x,y){return bear?mix(0x42291d,0x734228,y+.81):mix(0x542a20,0xda6226,(y+.648)*3.8)}
+              const shin=joint(leg,'shin'+id,front?-.045:.056,-l);
+              oval(shin,bear?0x45291b:0x392324,0,-l*.4,0,w*.656,l*.694,w*.655,front?.093:-.154,0,true);
+              const foot=joint(shin,'foot'+id,front?.04:-.048,-base+l+(bear?.136:.085));
+              oval(foot,bear?0x321f18:0x2b2020,w*.258,0,0,w*1.034,bear?.138:.09,w*.766,0,0,true);
+              for(let j=-2;j<=2;j++){
+                const toe=w*(.989-.077*Math.abs(j)),z=j*w*.277;
+                oval(foot,bear?0x463025:0x372624,toe,-.028,z,w*.386,w*.293,w*.233);
+                if(bear)cord(foot,0xead1a0,[[toe+.039,0,z],[toe+.147,-.022,z],[toe+.195,-.097,z]],.031,.03);
+              }
+            }
+          }
+        }else if(hare){
           const back=snow?0xd3dfea:0x775238,flank=snow?0xfdfbfa:0xc08a55;
           const cream=snow?0xfffdf8:0xf2daba,tip=snow?0x403c40:0x493329;
           const coat=(x,y,z,u,v)=>{
@@ -2964,88 +3124,25 @@ THE SOFTWARE.
         g.userData.shadow.material.opacity=1-.66*lift;
       }
 
-      function buildFoxMesh() {
-        const g = new THREE.Group();
-        const fur = new THREE.MeshStandardMaterial({ color: 0xd95f2c, roughness: 0.8 });
-        const white = new THREE.MeshStandardMaterial({ color: 0xf5efe6, roughness: 0.9 });
-        const dark = new THREE.MeshStandardMaterial({ color: 0x251e1c, roughness: 0.75 });
-        const pink = new THREE.MeshStandardMaterial({ color: 0xe69ca9, roughness: 0.7 });
-        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xf7c74a });
-
-        // Body & white chest
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.75, 12, 10), fur);
-        body.scale.set(0.78, 0.72, 1.6);
-        body.position.y = 0.95;
-        g.add(body);
-        const chest = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 8), white);
-        chest.position.set(0, 0.85, 0.88);
-        g.add(chest);
-        // Four articulated legs
-        const legs=[];g.add(makeContactShadow(1.75,3.4));
-        [[-0.36, 0.75], [0.36, 0.75], [-0.36, -0.75], [0.36, -0.75]].forEach(([lx, lz]) => {
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.82, 7), dark);
-          const hip=new THREE.Group();
-          hip.position.set(lx,.82,lz);
-          leg.position.y=-.41;
-          const paw=new THREE.Mesh(new THREE.SphereGeometry(.15,8,6),dark);
-          paw.scale.set(1,.68,1.48);paw.position.set(0,-.74,.085);
-          hip.add(leg,paw);g.add(hip);legs.push(hip);
-        });
-        // Head, snout, ears & glowing amber eyes
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.48, 10, 10), fur);
-        head.position.set(0, 1.42, 1.18);
-        g.add(head);
-        const snout = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.85, 7), fur);
-        snout.rotation.x = Math.PI / 2;
-        snout.position.set(0, 1.32, 1.72);
-        g.add(snout);
-        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.09, 7, 7), dark);
-        nose.position.set(0, 1.32, 2.15);
-        g.add(nose);
-        [-0.26, 0.26].forEach((ex) => {
-          const ear = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.48, 4), fur);
-          ear.position.set(ex, 1.92, 1.1);
-          g.add(ear);
-          const tip = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 4), dark);
-          tip.position.set(ex, 2.08, 1.1);
-          g.add(tip);
-          const inEar = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.24, 4), pink);
-          inEar.position.set(ex, 1.88, 1.18);
-          g.add(inEar);
-          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 6, 6), eyeMat);
-          eye.position.set(ex * 0.72, 1.49, 1.56);
-          g.add(eye);
-        });
-        // Big fluffy white-tipped tail
-        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.4, 1.9, 8), fur);
-        tail.rotation.x = -Math.PI / 2 + 0.28;
-        tail.position.set(0, 1.05, -1.75);
-        g.add(tail);
-        const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), white);
-        tailTip.position.set(0, 1.28, -2.55);
-        g.add(tailTip);
-
-        // 3D Health bar sprite above fox head
-        const hpCanvas = document.createElement('canvas');
-        hpCanvas.width = 128; hpCanvas.height = 24;
-        const hpCtx = hpCanvas.getContext('2d');
-        const hpTex = new THREE.CanvasTexture(hpCanvas);
-        const hpSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: hpTex, transparent: true }));
-        hpSprite.position.set(0, 2.75, 0);
-        hpSprite.scale.set(2.4, 0.45, 1);
-        g.add(hpSprite);
-
-        g.userData.hpCanvas = hpCanvas;
-        g.userData.hpCtx = hpCtx;
-        g.userData.hpTex = hpTex;
-        g.userData.tail = tail;
-        g.userData.head = head;
-        g.userData.legs=legs;
+      function buildFoxMesh(){return predator(false);}
+      function buildBearMesh(){return predator(true);}
+      function predator(bear){
+        const g=new THREE.Group(),r=wildlifeInstance(bear?'bear':'fox');
+        r.model.rotation.y=-Math.PI/2;
+        const hpCanvas=document.createElement('canvas');hpCanvas.width=128;hpCanvas.height=24;
+        const hpTex=new THREE.CanvasTexture(hpCanvas),sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:hpTex,transparent:true}));
+        sprite.position.y=bear?3.25:2.48;sprite.scale.set(2.3,.44,1);
+        const shadow=makeContactShadow(bear?2.1:1.4,bear?3.7:2.8);
+        g.add(r.model,shadow,sprite);
+        g.userData={monster:r,shadow,sprite,hpTex,hpCanvas,hpCtx:hpCanvas.getContext('2d'),legs:[r.legf1,r['legf-1'],r.legb1,r['legb-1']]};
         return g;
       }
-
       function removeModel(mesh){
         scene.remove(mesh);
+        if(mesh.userData.monster){
+          const {shadow,sprite,hpTex}=mesh.userData;
+          shadow.geometry.dispose();shadow.material.dispose();sprite.material.dispose();hpTex.dispose();return;
+        }
         // Only the scent ring and contact shadow are per animal. Reuse the four wild rigs.
         if(mesh.userData.critter){
           for(const item of [mesh.userData.ring,mesh.userData.shadow]){
@@ -3178,94 +3275,6 @@ THE SOFTWARE.
           updateFoxHpBar(fxObj);
           foxes.push(fxObj);
         }
-      }
-
-      function buildBearMesh() {
-        const g = new THREE.Group();
-        const furMat = new THREE.MeshStandardMaterial({ color: 0x5a3822, roughness: 0.92 });
-        const darkMat = new THREE.MeshStandardMaterial({ color: 0x382214, roughness: 0.9 });
-        const muzzleMat = new THREE.MeshStandardMaterial({ color: 0x9c7250, roughness: 0.85 });
-        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x160f0a });
-
-        // Heavy hunched torso
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.95, 16, 12), furMat);
-        body.scale.set(0.92, 0.88, 1.38);
-        body.position.set(0, 1.05, 0);
-        body.castShadow = true;
-        g.add(body);
-
-        // Shoulder hump
-        const hump = new THREE.Mesh(new THREE.SphereGeometry(0.72, 14, 10), furMat);
-        hump.scale.set(0.95, 0.82, 0.95);
-        hump.position.set(0, 1.48, 0.58);
-        g.add(hump);
-
-        // Broad head
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.58, 14, 12), furMat);
-        head.scale.set(1.06, 0.96, 1.05);
-        head.position.set(0, 1.56, 1.32);
-        head.castShadow = true;
-        g.add(head);
-
-        // Tan snout
-        const snout = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), muzzleMat);
-        snout.scale.set(1.0, 0.82, 1.3);
-        snout.position.set(0, 1.42, 1.82);
-        g.add(snout);
-
-        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), darkMat);
-        nose.position.set(0, 1.46, 2.13);
-        g.add(nose);
-
-        // Rounded bear ears
-        for (const sx of [-0.42, 0.42]) {
-          const ear = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), furMat);
-          ear.scale.set(1.0, 1.0, 0.65);
-          ear.position.set(sx, 2.02, 1.18);
-          g.add(ear);
-          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), eyeMat);
-          eye.position.set(sx * 0.55, 1.66, 1.78);
-          g.add(eye);
-        }
-
-        // Stubby tail
-        const tail = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), furMat);
-        tail.position.set(0, 1.05, -1.28);
-        g.add(tail);
-
-        // Four thick sturdy legs
-        const legs = [];
-        const legPos = [[-0.5, 0.85], [0.5, 0.85], [-0.52, -0.78], [0.52, -0.78]];
-        for (const [lx, lz] of legPos) {
-          const pivot = new THREE.Group();
-          pivot.position.set(lx, 0.72, lz);
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.21, 0.72, 10), furMat);
-          leg.position.y = -0.36;
-          leg.castShadow = true;
-          const paw = new THREE.Mesh(new THREE.SphereGeometry(0.23, 8, 8), darkMat);
-          paw.scale.set(1.0, 0.55, 1.25);
-          paw.position.set(0, -0.68, 0.08);
-          pivot.add(leg);
-          pivot.add(paw);
-          g.add(pivot);
-          legs.push(pivot);
-        }
-
-        // 3D Health bar sprite above bear head
-        const hpCanvas = document.createElement('canvas');
-        hpCanvas.width = 128;
-        hpCanvas.height = 24;
-        const hpCtx = hpCanvas.getContext('2d');
-        const hpTex = new THREE.CanvasTexture(hpCanvas);
-        const hpMat = new THREE.SpriteMaterial({ map: hpTex, transparent: true, depthTest: false });
-        const hpSprite = new THREE.Sprite(hpMat);
-        hpSprite.scale.set(2.3, 0.44, 1);
-        hpSprite.position.set(0, 2.55, 0.2);
-        g.add(hpSprite);
-
-        g.add(makeContactShadow(1.45, 2.35));
-        g.userData = { legs, tail, hpCanvas, hpCtx, hpTex };
-        return g;
       }
 
       function spawnBears(count) {
@@ -3491,7 +3500,7 @@ THE SOFTWARE.
       let swipeSide = 0;
       function triggerAttack() {
         Sound.init();
-        if (state !== 'playing' || attackCd > 0) return;
+        if (!['playing','online'].includes(state) || attackCd > 0) return;
         attackCd = 0.42;
 
         const swipePaw = document.getElementById('fp-swipe-paw');
@@ -3507,6 +3516,7 @@ THE SOFTWARE.
           slashEl.style.transform=swipeSide?'scaleX(-1)':'none';slashEl.classList.add('show');
           setTimeout(() => slashEl.classList.remove('show'), 140);
         }
+        if(state==='online'){netAct('claw');return;}
         // Check hit on nearby foxes
 
         const fx = -Math.sin(player.yaw);
@@ -3540,6 +3550,7 @@ THE SOFTWARE.
       }
 
       function triggerPounce() {
+        if(state==='online'){netAct('dash');return;}
         Sound.init();
         if (state !== 'playing' || player.pounceCd > 0) return;
         player.pounceTimer = 0.28;
@@ -3548,6 +3559,7 @@ THE SOFTWARE.
       }
 
       function triggerSniff() {
+        if(state==='online'){net.scent=5;return;}
         Sound.init();
         if (state !== 'playing') return;
         sniffTimer = 4.0;
@@ -3976,32 +3988,45 @@ THE SOFTWARE.
         }
       }
       function animateEnemy(f,dt){
-        const legs=f.mesh.userData.legs,speed=Math.hypot(f.x-f.lastX,f.z-f.lastZ)/dt;
-        const stride=Math.min(1,speed/6);
-        f.mesh.rotation.y=f.angle;
-        f.runPhase+=speed*dt*(f.isBear?1.48:1.92);
-        const swing=Math.sin(f.runPhase)*.52*stride;
-        legs.forEach((leg,i)=>leg.rotation.x=i===0||i===3?swing:-swing);
-        f.mesh.userData.tail.rotation.y=Math.sin(f.runPhase*.8)*.26;
-        let lift=Math.abs(Math.sin(f.runPhase))*stride*.145;
-        f.mesh.rotation.x=0;
-        if(f.atkAnim>0){
-          const p=f.progress,wind=f.isBear ? .42:.35;
-          const up=Math.min(1,p/wind),down=Math.max(0,(p-wind)/(1-wind)),slash=Math.sin(down*Math.PI);
-          const raised=up*(1-down);
-          if(f.isBear){
-            f.mesh.rotation.x=-.46*raised+.17*slash;
-            lift=.39*raised;
-            legs[1].rotation.x=-2.26*raised+1.23*slash;
-            legs[0].rotation.x=-.75*raised+.45*slash;
-          }else{
-            f.mesh.rotation.x=.12*raised-.21*slash;
-            lift=-.13*raised+.32*slash;
-            legs[0].rotation.x=-1.3*raised+.94*slash;
-            legs[1].rotation.x=-1.1*raised+.83*slash;
+        const r=f.mesh.userData.monster,b=f.isBear,walked=Math.hypot(f.x-f.lastX,f.z-f.lastZ);
+        const v=Math.min(10,walked/dt),ease=1-Math.exp(-dt*13);
+        f.gait=(f.gait||0)+(Math.min(v/2,1)-(f.gait||0))*ease;
+        const gait=f.gait,turn=b?5.1:7.6;
+        if(f.facing===undefined)f.facing=f.angle;
+        const gap=angleDelta(f.facing,f.angle);
+        const wanted=THREE.MathUtils.clamp(gap*8,-turn,turn);
+        f.spin=(f.spin||0)+(wanted-(f.spin||0))*(1-Math.exp(-dt*17));
+        f.facing+=f.spin*dt;f.mesh.rotation.y=f.facing;
+        f.runPhase+=Math.min(walked,dt*10)*Math.PI*2/(b?3.18:2.58);
+        const phase=f.runPhase,p=f.atkAnim?f.progress:0;
+        const smooth=(a,c)=>THREE.MathUtils.smoothstep(p,a,c);
+        const wind=smooth(0,b?.37:.29)*(1-smooth(b?.37:.29,b?.59:.51));
+        const swipe=smooth(b?.35:.28,b?.546:.49)*(1-smooth(.56,.98));
+        const tilt=b?.58*wind-.104*swipe:-.162*wind+.1*swipe;
+        const bob=(b?.04:.032)*gait*Math.sin(2*phase)+.009*Math.sin(timeNow*2.1);
+        r.body.rotation.z=tilt;
+        f.mesh.userData.sprite.position.y=b?3.14+1.02*wind:2.43;
+        r.body.position.y=bob+(b?(.69*wind+.06*swipe):(-.117*wind+.215*swipe));
+        r.head.rotation.z=-tilt*.62-.104*swipe+.022*Math.sin(phase)*gait;
+        r.head.rotation.y=THREE.MathUtils.clamp(f.spin*.051,-.26,.26);
+        r.jaw.rotation.z=-.41*wind-.275*swipe-.036*gait;
+        r.tail.rotation.y=.095*Math.sin(phase*.5)*gait-.048*f.spin;
+        r.tail.rotation.z=.037*Math.sin(phase)*gait+.13*wind;
+        for(const side of [-1,1]){
+          r['ear'+side].rotation.z=.45*wind+.021*Math.sin(timeNow*4+side);
+          for(const front of [true,false]){
+            const id=(front?'f':'b')+side;
+            const step=phase+(side>0?Math.PI:0)+(front?0:1.59+1.32*Math.min(v/9,1));
+            const flex=Math.max(0,Math.sin(step))*gait;
+            const attack=front?(b?(side===1?1.53:.59)*wind+.82*swipe:.48*wind+1.35*swipe):0;
+            const swing=(b?.424:.539)*Math.cos(step)*gait*(1-wind)*(1-swipe);
+            const elbow=(front?1:-1)*.52*flex-.46*wind*(front?1:0);
+            r['leg'+id].rotation.z=swing-.5*elbow+attack-(front?0:tilt);
+            r['shin'+id].rotation.z=elbow;
+            r['foot'+id].rotation.z=-swing-.5*elbow-(front?.46*swipe:0);
           }
         }
-        f.mesh.position.set(f.x,lift,f.z);
+        f.mesh.position.set(f.x,0,f.z);
       }
       function takeHit(f){
         hp=Math.max(0,hp-(f.isBear?32:24));lives=Math.ceil(hp/34);
@@ -4071,7 +4096,7 @@ THE SOFTWARE.
             }
             if(!f.atkAnim)f.atkTargetPlayer=false;
           }else{
-            f.chasing=!safe&&d<(player.crouch?6.8:(isRunning?20:15.5));
+            f.chasing=!safe&&d<(player.crouch?6.8:(isRunning?20:15.5))+(f.chasing?2:0);
             if(f.chasing){
               f.angle=Math.atan2(dx,dz);
               // Leave room for the wind-up instead of running through Webstar.
@@ -4081,7 +4106,7 @@ THE SOFTWARE.
             }else{
               f.patrolAngle+=dt*.42;
               f.angle=Math.atan2(f.homeX+Math.cos(f.patrolAngle)*11-f.x,f.homeZ+Math.sin(f.patrolAngle)*11-f.z);
-              walk(f,radiusOf(f),4.2*dt);
+              walk(f,radiusOf(f),Math.min(4.2*dt,Math.hypot(f.homeX+Math.cos(f.patrolAngle)*11-f.x,f.homeZ+Math.sin(f.patrolAngle)*11-f.z)));
             }
           }
         }
@@ -4436,7 +4461,7 @@ THE SOFTWARE.
 
       // Drag on 3D canvas to look around
       container.addEventListener('pointerdown', (e) => {
-        if (state !== 'playing'||lookDrag.active) return;
+        if (!['playing','online'].includes(state)||lookDrag.active) return;
         Sound.init();
         lookDrag.active = true;
         lookDrag.pointerId = e.pointerId;
@@ -4488,14 +4513,19 @@ THE SOFTWARE.
       // Keyboard controls
       window.addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase();
-        if(e.ctrlKey||e.altKey||e.metaKey||guide.open)return;
+        if(e.ctrlKey||e.altKey||e.metaKey||guide.open||elN('lobby').open)return;
+        if(state==='online'){
+          if(k==='m'||k==='escape'){if(!e.repeat)toggleTactics();return;}
+          if(k==='f')netAct('follow');
+          if(k==='g')netAct('guard');
+        }
         if(k==='m'||(mapDialog.open&&k==='escape')){
           e.preventDefault();if(!e.repeat){if(mapDialog.open)closeMap();else openMap();}return;
         }
         if(mapDialog.open)return;
         if((k==='p'||k==='escape')&&!e.repeat){togglePause();return;}
         if(k==='r'&&!e.repeat&&['playing','paused','lost'].includes(state)){startDay(dayIdx,false);return;}
-        if(state!=='playing')return;
+        if(!['playing','online'].includes(state))return;
         if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
         if (k === 'w' || k === 'arrowup') keys.w = true;
         if (k === 's' || k === 'arrowdown') keys.s = true;
@@ -4720,8 +4750,340 @@ THE SOFTWARE.
           renderer.setPixelRatio(next);slowFrames=fastFrames=0;
         }
       }
+            // The single-player campaign uses no server. Load the network SDK only on request.
+      const elN=id=>document.getElementById(id);
+      const sides=['雷族','河族','风族','影族','天族'],tints=['#ffca6d','#6ecbff','#abef8c','#d3acff','#ff9188'];
+      const directions=['北','东北','东南','西南','西北'];
+      const ordersN={hunt:'捕猎',guard:'守营',home:'回营',follow:'跟随',raid:'冲锋'};
+      const jobN=['守卫','捕猎','跟随','回营','交战','冲锋','恢复','族长'];
+      Object.assign(catJobs,{march:['跟随族长','#99edcc'],rush:['冲锋','#ffb27b'],back:['返回营地','#ffdc97'],battle:['交战','#ff9191']});
+      const net={room:null,me:-1,host:-1,names:[],target:1,from:-1,running:false,units:[],food:[],goal:800,
+        scent:0,until:0,nextInput:0,ended:false,loaded:false,frame:null};
+      let sdkPromise;
+      function sdk(){
+        if(window.Colyseus)return Promise.resolve();
+        if(!sdkPromise)sdkPromise=new Promise((resolve,reject)=>{
+          const s=document.createElement('script');s.src='/colyseus.js';s.onload=resolve;
+          s.onerror=()=>{sdkPromise=null;reject(Error('联机组件加载失败，请从 Render 测试网址打开。'));};
+          document.head.appendChild(s);
+        });
+        return sdkPromise;
+      }
+      const showNote=t=>elN('noteN').textContent=t;
+      function netAct(a,v){if(net.room&&net.me>=0&&!net.ended)net.room.send('act',[a,v??null]);}
+      function resetN(){location.replace(location.pathname);}
+      function openLobby(){
+        Sound.init();
+        try{elN('nickname').value=localStorage.getItem('webstarNick')||'';}catch{}
+        elN('lobby').showModal();
+      }
+      elN('openNet').onclick=openLobby;
+      elN('lobby').oncancel=e=>{if(net.room||net.pending)e.preventDefault();};
+      elN('leaveLobby').onclick=()=>net.room||net.pending?resetN():elN('lobby').close();
+      elN('againN').onclick=()=>location.replace(location.pathname+'#lobby');
+      elN('quitN').onclick=()=>{if(confirm('确定退出？其他玩家可继续，空位由电脑接手。'))resetN();};
+      elN('soundN').onclick=()=>{Sound.muted=!Sound.muted;elN('soundN').textContent=Sound.muted?'开启音效':'静音';};
+      elN('copyN').onclick=async()=>{
+        const link=location.origin+location.pathname+'#room='+net.room.roomId;
+        try{await navigator.clipboard.writeText(link);showNote('已复制，发送给朋友即可加入。');}
+        catch{showNote('请将房间码发给朋友：'+net.room.roomId);}
+      };
+      function seatsN(){
+        const list=elN('seatsN');list.replaceChildren();
+        sides.forEach((s,i)=>{
+          const b=document.createElement('button'),who=document.createElement('span');
+          b.style.setProperty('--side',tints[i]);b.textContent=s+' · '+directions[i];
+          who.textContent=net.names[i]||'空位';b.append(who,i===net.me?'你':net.names[i]?'已加入':net.me<0?'选择':'电脑暂代');
+          b.disabled=!!net.names[i]||net.me>=0;b.classList.toggle('on',i===net.me);
+          b.onclick=()=>net.room.send('pick',i);list.append(b);
+        });
+        elN('beginN').hidden=net.me<0||net.host!==net.me||net.running;
+        showNote(net.me<0?'选择一个空位担任族长。':net.running?'正在进入松林…':net.me===net.host?'你是房主，可邀请朋友或直接开局。':'等待房主开始…');
+        if(net.me>=0&&net.running&&!net.loaded&&!net.ended)enterForest();
+      }
+      function netFinish(title,msg){
+        if(net.ended)return;
+        net.ended=true;clearInput();
+        for(const id of ['tactics','lobby'])elN(id).close();
+        elN('endN').textContent=title;elN('reportN').textContent=msg;
+        elN('resultN').showModal();
+      }
+      elN('resultN').oncancel=e=>e.preventDefault();
+      async function connectN(join){
+        const nick=elN('nickname').value.trim(),code=elN('inviteCode').value.trim().toUpperCase();
+        if(!/^[\p{L}\p{N}_-]{1,12}$/u.test(nick)||nick==='电脑')return showNote('请输入 1–12 个汉字、字母或数字作为昵称。');
+        if(join&&!/^[0-9A-F]{8}$/.test(code))return showNote('请检查 8 位房间码。');
+        if(!/^https?:$/.test(location.protocol))return showNote('请从联机测试网址打开。此文件可以直接玩单人六关。');
+        if(net.pending)return;
+        Sound.init();net.pending=true;showNote('正在连接松林…');
+        try{
+          await sdk();const c=new window.Colyseus.Client(location.origin);
+          const room=join?await c.joinById(code,{nick}):await c.create('forest',{nick});
+          net.room=room;
+          try{localStorage.setItem('webstarNick',nick);}catch{}
+          elN('loginN').hidden=true;elN('chooseN').hidden=false;
+          elN('roomIdN').textContent='房间 '+room.roomId;
+          elN('netCode').textContent='房间 '+room.roomId;
+          room.onMessage('seats',v=>{[net.names,net.running,net.host]=v;seatsN();});
+          room.onMessage('seat',v=>{[net.me,net.bases,net.goal]=v;net.target=(net.me+1)%5;seatsN();});
+          room.onMessage('busy',()=>showNote('该族刚刚被选中，请选择其他族群。'));
+          room.onMessage('notice',noticeN);
+          room.onMessage('frame',f=>{
+            net.frame=f;
+            if(f[1]>=0){
+              const team=f[2][f[1]];
+              if(f[1]===net.me)Sound.victory();
+              netFinish(sides[f[1]]+'获胜',team[0]+(team[2]>=net.goal?'率先完成食物目标。':'攻破了敌方营地。')+'　'+f[2].map((t,i)=>sides[i]+' '+t[2]).join(' · '));
+            }else if(net.loaded)receiveN(f);
+          });
+          room.onLeave(()=>netFinish('连接已断开','本局房间码 '+room.roomId+'。如仍有朋友在线，可返回大厅并重新加入。'));
+          elN('beginN').onclick=()=>room.send('begin');
+        }catch(e){
+          showNote(join?'无法加入，请检查房间码、剩余空位和网络连接。':'暂时无法建房，请确认已打开联机测试网址并重试。');
+          console.warn(e.message);
+        }finally{net.pending=false;}
+      }
+      elN('newRoom').onclick=()=>connectN(false);elN('joinRoom').onclick=()=>connectN(true);
+      const joinLink=location.hash.match(/^#room=([0-9a-f]{8})$/i);
+      if(joinLink||location.hash==='#lobby'){openLobby();if(joinLink)elN('inviteCode').value=joinLink[1];}
+      function tipN(msg,from=-1){
+        net.from=from;net.until=performance.now()+(from<0?2200:9500);
+        elN('msgN').textContent=msg;elN('quickN').hidden=from<0;elN('netTip').hidden=false;
+      }
+      const phrasesN={ask:'你来这里做什么？',pass:'我想借道。',peace:'我来求和。',allow:'同意通行 45 秒。',warn:'请离开我的领地！'};
+      function noticeN([a,i,k]){
+        if(!net.loaded)return;
+        let who=sides[i]+' · '+(net.names[i]||'电脑');
+        if(a==='border'){
+          Sound.alarm();
+          if(k)who+=' 的'+clanCats[k-1].cn;
+          tipN(who+' 进入了你的领地',i);
+        }else tipN(who+'　'+phrasesN[a],i);
+        net.target=i;updateRivals();
+      }
+      function replyN(a,i){
+        if(a==='close'){elN('netTip').hidden=true;return;}
+        if(i<0||i===net.me)return;
+        if(a!=='raid'&&performance.now()<(net.sayAt||0))return;
+        if(a!=='raid')net.sayAt=performance.now()+1240;
+        netAct(a,i);elN('tactics').close();
+        tipN(a==='raid'?'全族冲锋 · '+sides[i]:'致'+sides[i]+'　'+phrasesN[a]);
+      }
+      for(const b of document.querySelectorAll('[data-reply]'))b.onclick=()=>replyN(b.dataset.reply,net.from);
+      for(const b of document.querySelectorAll('[data-dip]'))b.onclick=()=>replyN(b.dataset.dip,net.target);
+      for(const b of document.querySelectorAll('[data-do]'))b.onclick=()=>{netAct(b.dataset.do);elN('tactics').close();};
+      function toggleTactics(){
+        if(net.ended)return;
+        clearInput();
+        if(elN('tactics').open)elN('tactics').close();
+        else{updateRivals();paintN('bigN');elN('tactics').showModal();}
+      }
+      for(const id of ['backN','miniN','tacticsN'])elN(id).onclick=toggleTactics;
+      elN('tactics').oncancel=e=>{e.preventDefault();elN('tactics').close();};
+      function updateRivals(){
+        if(!net.frame)return;
+        net.frame[2].forEach((t,i)=>{
+          if(i===net.me)return;
+          let b=elN('sideN'+i);
+          if(!b){
+            b=document.createElement('button');b.id='sideN'+i;b.style.setProperty('--side',tints[i]);
+            b.append(sides[i],document.createElement('span'),document.createElement('small'));
+            b.onclick=()=>{net.target=i;updateRivals();paintN('bigN');};
+            elN('rivals').append(b);
+          }
+          b.firstElementChild.textContent=t[0];b.lastElementChild.textContent='粮 '+t[2]+'　营 '+t[3];
+          b.classList.toggle('on',i===net.target);
+        });
+      }
+      function paintN(id){
+        if(!net.frame||!net.bases)return;
+        const canvas=elN(id),c=canvas.getContext('2d'),big=id==='bigN';
+        const tau=2*Math.PI,arc=tau/5;
+        c.setTransform(canvas.width/160,0,0,canvas.width/160,canvas.height/2,canvas.height/2);
+        c.clearRect(-80,-80,160,160);
+        function dot(x,y,r,color,stroke){
+          c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle=color;c.fill();
+          if(stroke){c.lineWidth=1;c.strokeStyle=stroke;c.stroke();}
+        }
+        function label(s,x,y,color,size){
+          c.font='bold '+size+'px sans-serif';c.textAlign='center';c.textBaseline='middle';
+          c.strokeStyle='#081622';c.lineWidth=1.6;c.strokeText(s,x,y);c.fillStyle=color;c.fillText(s,x,y);
+        }
+        dot(0,0,66,'#0b1c2b');
+        sides.forEach((s,i)=>{
+          const a=i*arc-Math.PI/2,b=net.bases[i],color=tints[i];
+          c.beginPath();c.moveTo(0,0);c.arc(0,0,66,a-arc/2,a+arc/2);c.closePath();
+          c.fillStyle=color+(net.me===i?'68':'30');c.fill();c.strokeStyle=color+'a0';c.lineWidth=.52;c.stroke();
+          dot(b.x,b.z,4.5,net.me===i?'#ff8421':color,net.me===i?'#fff':'#122430');
+          if(net.me===i)dot(b.x,b.z,7,'#ffffff00','#ffe3ae');
+          label((net.me===i?'本营':s),56*Math.cos(a),56*Math.sin(a),color,big?6:8);
+        });
+        dot(0,0,9,'#203449','#b2c3cb');
+        if(big)label('中立',0,0,'#e8eee9',5);
+        if(net.scent>0)for(const p of net.frame[4])if(p)dot(p[0]/100,p[1]/100,1.2,'#fff');
+        net.frame[3].forEach((v,j)=>{
+          if(!v[2]||j===net.me*8)return;
+          const i=Math.floor(j/8),x=v[0]/100,z=v[1]/100;
+          if(j%8){if(big||i===net.me)dot(x,z,1.22,tints[i]);return;}
+          c.save();c.translate(x,z);c.rotate(.785);c.fillStyle=tints[i];c.strokeStyle='#091829';c.lineWidth=.8;
+          c.fillRect(-2,-2,4,4);c.strokeRect(-2,-2,4,4);c.restore();
+        });
+        const b=net.bases[net.me];
+        c.beginPath();c.moveTo(player.x,player.z);c.lineTo(b.x,b.z);c.strokeStyle='#ffe2a2';c.lineWidth=.83;c.setLineDash([2,2]);c.stroke();c.setLineDash([]);
+        c.save();c.translate(player.x,player.z);c.rotate(-player.yaw);c.fillStyle='white';c.strokeStyle='#071b26';c.lineWidth=1.3;
+        c.beginPath();c.moveTo(0,-6);c.lineTo(4.6,4.7);c.lineTo(0,2.5);c.lineTo(-4.6,4.7);c.closePath();c.fill();c.stroke();c.restore();
+        ['北','东','南','西'].forEach((s,i)=>label(s,Math.sin(i*tau/4)*73,-Math.cos(i*tau/4)*73,i?'#deebe8':'#ffcf86',big?6:9));
+      }
+      elN('bigN').onclick=e=>{
+        const rect=e.currentTarget.getBoundingClientRect(),x=e.clientX-rect.left-rect.width/2,z=e.clientY-rect.top-rect.height/2;
+        const i=(Math.round(Math.atan2(x,-z)*5/(2*Math.PI))+5)%5;
+        if(i!==net.me){net.target=i;updateRivals();}
+      };
+      function flagN(color,x,z,i){
+        const mat=new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide});
+        function put(geo,m,y){
+          const obj=new THREE.Mesh(geo,m);obj.position.set(x,y,z);scene.add(obj);return obj;
+        }
+        put(new THREE.RingGeometry(4.31,4.5,64),mat,.056).rotation.x=-Math.PI/2;
+        put(new THREE.CylinderGeometry(.084,.145,4.4,9),new THREE.MeshLambertMaterial({color:0x593c28}),2.2);
+        const cloth=put(new THREE.BoxGeometry(2.18,1.2,.064),mat,3.64);
+        cloth.position.x+=1.08;cloth.rotation.z=-.08;
+        const cv=document.createElement('canvas');cv.width=384;cv.height=96;
+        const c=cv.getContext('2d');c.fillStyle='#102132ee';c.fillRect(0,0,384,96);c.textAlign='center';
+        c.fillStyle=color;c.font='bold 52px sans-serif';c.fillText(sides[i]+(i===net.me?' · 本营':'营地'),192,67);
+        const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true}));
+        sprite.scale.set(5.2,1.3,1);sprite.position.set(x,5.28,z);scene.add(sprite);
+      }
+      function enterForest(){
+        net.loaded=true;elN('lobby').close();startDay(0);clearEntities();
+        state='online';syncOverlays();document.body.classList.add('net');elN('netLayer').hidden=false;
+        measureUI=true;scene.fog.density=.023;fireLight.intensity=.1;
+        const b=net.bases[net.me];
+        player.x=b.x;player.z=b.z;player.yaw=Math.atan2(b.x,b.z);player.pitch=-.1;
+        net.bases.forEach((base,i)=>{
+          flagN(tints[i],base.x,base.z,i);
+          const a=(i+.5)*Math.PI*2/5;
+          const boundary=new THREE.Mesh(new THREE.PlaneGeometry(.24,57),new THREE.MeshBasicMaterial({color:0xffe8aa,side:THREE.DoubleSide}));
+          boundary.rotation.order='YXZ';boundary.rotation.x=-Math.PI/2;boundary.rotation.y=-a;
+          boundary.position.set(Math.sin(a)*37.5,.058,-Math.cos(a)*37.5);scene.add(boundary);
+        });
+        for(let j=0;j<40;j++){
+          const i=Math.floor(j/8),k=j%8,me=i===net.me;
+          const u={j,i,k,x:net.bases[i].x,z:net.bases[i].z,me,hero:me&&!k,cat:me&&k?clanCats[k-1]:null,ready:false};
+          net.units.push(u);
+          if(!me){
+            u.tag=document.createElement('span');u.tag.style.color=tints[i];u.tag.hidden=true;
+            elN('netTags').append(u.tag);
+          }
+        }
+        tipN('召集族猫一起行动，点地图查看本营和敌营。');
+        if(net.frame)receiveN(net.frame);
+      }
+      function rivalModel(u){
+        const c={...clanCats[u.k?u.k-1:[3,2,4,6,5][u.i]],homeAng:u.j*.62};
+        if(!u.k)c.scale=1.23;
+        const {g,legs,tailPivot,head,carryMesh}=buildDetailedClanCat(c);
+        Object.assign(c,{mesh:g,legs,tailPivot,head,carryMesh,x:u.x,z:u.z,detailVisible:null});
+        const band=new THREE.Mesh(new THREE.RingGeometry(.67,.76,28),new THREE.MeshBasicMaterial({color:tints[u.i],side:THREE.DoubleSide}));
+        band.rotation.x=-Math.PI/2;band.position.y=.068;g.add(band);
+        clanGroup.add(g);beginCatDay(c);u.cat=c;
+      }
+      function receiveN(f){
+        const mine=f[3][net.me*8],t=f[2][net.me],base=net.bases[net.me];
+        const dx=base.x-mine[0]/100,dz=base.z-mine[1]/100,d=Math.hypot(dx,dz);
+        elN('nClan').style.color=tints[net.me];
+        elN('nClan').textContent=sides[net.me]+'　生命 '+mine[2]+'　营地 '+t[3];
+        elN('nFood').textContent='食物 '+t[2]+'/'+net.goal+'　携带 '+mine[4];
+        elN('nHome').textContent=(d<4.5?'已在本营':'本营 '+compassName(Math.atan2(dx,-dz))+' '+Math.round(d)+' m')+' · '+ordersN[t[4]]+(t[4]==='raid'?' → '+sides[t[5]]:'');
+        elN('netDown').hidden=!!mine[2];
+        if(!mine[2])elN('netDown').textContent='正在恢复，'+Math.ceil(mine[5]/20)+' 秒后回营';
+        if(mine[6]&&!net.hit)Sound.hurt();net.hit=mine[6];
+        for(const btn of elN('orders').children)btn.classList.toggle('on',btn.dataset.do===t[4]);
+        for(const u of net.units){
+          const row=f[3][u.j];
+          u.tx=row[0]/100;u.tz=row[1]/100;
+          if(!u.ready||!u.hp||Math.hypot(u.tx-u.x,u.tz-u.z)>6){u.x=u.tx;u.z=u.tz;}
+          u.hp=row[2];u.job=row[3];u.bag=row[4];u.ready=true;
+          if(!u.me)u.tag.textContent=sides[u.i]+' · '+(u.k?clanCats[u.k-1].cn:f[2][u.i][0])+'　'+jobN[u.job]+' '+u.hp;
+        }
+        f[4].forEach((v,i)=>{
+          let p=net.food[i];
+          if(!v){if(p){p.mesh.visible=false;p.live=false;}return;}
+          const type=['mouse','bird','hare'][v[2]];
+          if(!p||p.type!==type){
+            if(p)removeModel(p.mesh);
+            p=net.food[i]={type,angle:0,hopPhase:0,mesh:buildPreyMesh(type)};
+            scene.add(p.mesh);
+          }
+          p.tx=v[0]/100;p.tz=v[1]/100;p.fleeing=!!v[3];
+          if(!p.live){p.x=p.tx;p.z=p.tz;p.live=true;}
+        });
+        paintN('mapN');
+        if(elN('tactics').open){paintN('bigN');updateRivals();}
+      }
+      function netStep(dt){
+        if(!net.frame||net.ended)return;
+        timeNow+=dt;attackCd=Math.max(0,attackCd-dt);net.scent=Math.max(0,net.scent-dt);
+        const now=performance.now();
+        if(now>net.until)elN('netTip').hidden=true;
+        if(keys.turnL)player.yaw+=dt*1.9;if(keys.turnR)player.yaw-=dt*1.9;
+        const sneak=keys.shift||crouchPointer!==null;
+        if(now>=net.nextInput){
+          net.nextInput=now+70;
+          const f=keys.w-keys.s-joy.y,h=keys.d-keys.a+joy.x;
+          const s=Math.sin(player.yaw),c=Math.cos(player.yaw);
+          netAct('walk',[h*c-f*s,-h*s-f*c,+sneak,player.yaw]);
+        }
+        const ease=1-Math.exp(-dt*16);
+        const hero=net.units[net.me*8];
+        player.x=hero.x+=(hero.tx-hero.x)*ease;player.z=hero.z+=(hero.tz-hero.z)*ease;
+        camera.position.set(player.x,sneak?.89:1.51,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+        weatherStep(dt);
+        for(const u of net.units){
+          if(u.hero||!u.ready)continue;
+          const dx=(u.tx-u.x)*ease,dz=(u.tz-u.z)*ease,step=Math.hypot(dx,dz);
+          u.x+=dx;u.z+=dz;
+          const d=Math.hypot(player.x-u.x,player.z-u.z);
+          if(!u.hp||d>32){if(u.cat)u.cat.mesh.visible=false;if(u.tag)u.tag.hidden=true;continue;}
+          if(!u.cat)rivalModel(u);
+          const c=u.cat;c.mesh.visible=true;c.x=u.x;c.z=u.z;
+          c.onlineJob=['defend','hunt','march',u.bag?'deliver':'back','battle','rush'][u.job]||'patrol';
+          c.task=u.job===1?'hunt':'patrol';c.carryMesh.visible=!!u.bag;
+          c.mesh.position.set(u.x,0,u.z);
+          const target=step>dt*.22?Math.atan2(-dz,dx):c.heading;
+          c.turnRate+=(THREE.MathUtils.clamp(angleDelta(c.heading,target)*9,-6,6)-c.turnRate)*ease;
+          c.heading+=c.turnRate*dt;c.mesh.rotation.y=c.heading;
+          if(u.job===4&&firingN(u))c.strike=.32;
+          poseCat(c,step,dt,true);
+        }
+        for(const p of net.food){
+          if(!p||!p.live)continue;
+          const dx=(p.tx-p.x)*ease,dz=(p.tz-p.z)*ease;
+          p.x+=dx;p.z+=dz;
+          if(Math.hypot(dx,dz)>.001)p.angle=Math.atan2(dx,dz);
+          p.mesh.visible=Math.hypot(p.x-player.x,p.z-player.z)<36;
+          if(!p.mesh.visible)continue;
+          const ring=p.mesh.userData.ring;ring.visible=net.scent>0;ring.material.opacity=.9;
+          movePrey(p,Math.hypot(dx,dz),3,dt);
+        }
+        renderer.render(scene,camera);updateCatLabels();
+        for(const u of net.units)if(u.tag&&u.cat?.mesh.visible){
+          const pt=new THREE.Vector3(u.x,2.2,u.z);
+          u.tag.hidden=pt.distanceTo(camera.position)>19||catBehindTree(pt);
+          if(u.tag.hidden)continue;
+          pt.project(camera);u.tag.hidden=pt.z>1||pt.z<0||Math.abs(pt.x)>1||Math.abs(pt.y)>1;
+          if(!u.tag.hidden){u.tag.style.left=(50+50*pt.x)+'%';u.tag.style.top=(50-50*pt.y)+'%';}
+        }
+      }
+      function firingN(u){
+        const t=Math.floor(net.frame[0]/18);
+        if(u.volley===t)return false;
+        u.volley=t;return true;
+      }
       function loop(ts) {
-        if(state==='playing'){
+        if(state==='online'){
+          adaptResolution(ts-lastTs);netStep(Math.max(.001,Math.min(.12,(ts-lastTs)/1000)));
+        }else if(state==='playing'){
           adaptResolution(ts-lastTs);
           let delta=Math.min(2,Math.max(0,(ts-lastTs)/1000));
           while(delta>0 && state==='playing'){
