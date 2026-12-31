@@ -17,6 +17,13 @@ p.bag=25;Object.assign(p,bases[0]);w.step();assert.equal(w.teams[0].food,25)
 w.prey[0]={...bases[0],type:2,sleep:0,i:0,angle:0}
 w.command(0,'claw');w.step();assert.equal(w.teams[0].food,50)
 w.teams[0].food=799;p.bag=10;w.step();assert.equal(w.winner,0)
+const siege=new World()
+siege.setUser(0,'族长')
+const enemy=siege.teams[1]
+Object.assign(siege.cats[0],enemy.base)
+for(const defender of siege.cats.slice(8,16))defender.hp=0
+enemy.hp=32;siege.command(0,'claw')
+assert.equal(enemy.hp,0);assert.equal(siege.winner,0)
 console.log('world: bounds, command validation, hunting, return, borders, diplomacy, summons, victory OK')
 const delay=n=>new Promise(r=>setTimeout(r,n))
 async function wait(f){
@@ -28,9 +35,28 @@ const child=process.env.TEST_ORIGIN?null:spawn(process.execPath,['server.mjs'],{
 const rooms=[],frames=[],seats=[],notices=[]
 try{
   await wait(()=>fetch(url+'/health').then(x=>x.ok,()=>false))
+  const lookup=async code=>(await fetch(url+'/room-code?code='+encodeURIComponent(code),{cache:'no-store'})).json()
+  const create=word=>new Client(url).create('forest',{nick:'测试',word})
+  const word='松'+String(Math.floor(10000+Math.random()*90000))
+  let old
+  for(const code of [word,word,'Cat'+word.slice(1),'']){
+    const room=await create(code)
+    let display=''
+    room.onMessage('*',(t,v)=>{if(t==='seats')display=v[3]})
+    await wait(()=>!!display)
+    if(code)assert.equal(display,code.toUpperCase())
+    else assert.match(display,/^[1-9][0-9]{3}$/)
+    assert.equal((await lookup(code||display)).id,room.roomId)
+    assert.notEqual(room.roomId,old);old=room.roomId
+    await assert.rejects(create(display.toLowerCase()),e=>Number(e.code)===409)
+    assert.equal((await lookup(display)).id,old)
+    await room.leave()
+    await wait(async()=>!(await lookup(display)).found)
+  }
+  console.log('Chinese, case folding, unique codes, 4 digits, reuse and expiry OK')
   for(let i=0;i<5;i++){
-    const c=new Client(url),o={nick:'测试'+i}
-    const r=i?await c.joinById(rooms[0].roomId,o):await c.create('forest',o)
+    const c=new Client(url),o={nick:'测试'+i,word}
+    const r=i?await c.joinById(i===1?(await lookup(word)).id:rooms[0].roomId,o):await c.create('forest',o)
     rooms.push(r)
     r.onMessage('*',(t,v)=>{
       if(t==='seat')seats[i]=v[0]
