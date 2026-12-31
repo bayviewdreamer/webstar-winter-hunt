@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict'
+import {spawn} from 'node:child_process'
+import {Client} from '@colyseus/sdk'
+import {World,bases,owner} from './world.mjs'
+const events=[],w=new World((...v)=>events.push(v))
+bases.forEach((b,i)=>{assert.equal(owner(b),i);w.setUser(i,'猫'+i)})
+assert.equal(owner({x:0,z:0}),-1)
+const p=w.cats[0]
+w.command(0,'walk',[100,0]);w.step()
+assert.ok(p.x<=.391)
+w.command(0,'walk',[0,0]);Object.assign(p,bases[1]);w.step()
+assert.ok(events.some(([i,a,f])=>i===1&&a==='border'&&f===0))
+w.command(1,'allow',0);assert.ok(w.teams[1].guestUntil[0]>0)
+w.command(0,'raid',1);assert.equal(w.teams[1].guestUntil[0],0)
+w.command(0,'follow');w.step();assert.equal(w.cats[1].job,2)
+p.bag=25;Object.assign(p,bases[0]);w.step();assert.equal(w.teams[0].food,25)
+w.prey[0]={...bases[0],type:2,sleep:0,i:0,angle:0}
+w.command(0,'claw');w.step();assert.equal(w.teams[0].food,50)
+w.teams[0].food=799;p.bag=10;w.step();assert.equal(w.winner,0)
+console.log('world: bounds, command validation, hunting, return, borders, diplomacy, summons, victory OK')
+const delay=n=>new Promise(r=>setTimeout(r,n))
+async function wait(f){
+  for(let i=0;i<150;i++){if(await f())return;await delay(100)}
+  throw Error('Timeout: '+f)
+}
+const url=process.env.TEST_ORIGIN||'http://127.0.0.1:27654'
+const child=process.env.TEST_ORIGIN?null:spawn(process.execPath,['server.mjs'],{env:{...process.env,PORT:27654},stdio:'inherit'})
+const rooms=[],frames=[],seats=[],notices=[]
+try{
+  await wait(()=>fetch(url+'/health').then(x=>x.ok,()=>false))
+  for(let i=0;i<5;i++){
+    const c=new Client(url),o={nick:'测试'+i}
+    const r=i?await c.joinById(rooms[0].roomId,o):await c.create('forest',o)
+    rooms.push(r)
+    r.onMessage('*',(t,v)=>{
+      if(t==='seat')seats[i]=v[0]
+      if(t==='frame')frames[i]=v
+      if(t==='notice')notices.push(v)
+      if(t==='busy')seats[i]=-1
+    })
+    if(i===1){r.send('pick',0);await wait(()=>seats[i]===-1)}
+    r.send('pick',i);await wait(()=>seats[i]===i)
+  }
+  await assert.rejects(new Client(url).joinById(rooms[0].roomId,{nick:'测试6'}))
+  rooms[1].send('begin');await delay(250);assert.equal(frames.length,0)
+  rooms[0].send('begin');await wait(()=>frames.filter(Boolean).length===5)
+  rooms[0].send('act',['ask',2]);rooms[1].send('act',['raid',3])
+  rooms[3].send('act',['walk',[1,0,0]])
+  await wait(()=>notices.some(v=>v[0]==='ask')&&frames.every(x=>x[2][1][4]==='raid'&&x[3][24][0]>bases[3].x*100+5))
+  for(const f of frames){assert.equal(f[3].length,40);assert.equal(f[4].length,35);assert.ok(f[2].every(t=>t[1]))}
+  await rooms.pop().leave();await wait(()=>!frames[0][2][4][1])
+  console.log('5 WebSocket clients, duplicate seat, 6th blocked, host, chat, movement, attack orders and CPU substitution OK')
+}finally{
+  await Promise.all(rooms.map(r=>r.leave()));child?.kill()
+}
