@@ -1,0 +1,6 @@
+{
+ "name":"webstar-five-clans","private":true,"version":"0.1.0","type":"module",
+ "engines":{"node":"24.x"},
+ "scripts":{"start":"node server.mjs","test":"node test.mjs"},
+ "dependencies":{"@colyseus/core":"0.18.33","@colyseus/ws-transport":"0.18.7","@colyseus/sdk":"0.18.11"}
+}
