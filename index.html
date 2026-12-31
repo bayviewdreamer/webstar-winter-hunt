@@ -1136,6 +1136,17 @@ body.net #map-open,body.net #home-guide,body.net .hud-top{display:none!important
 #openNet,.mode-split #btn-start{font-size:14px;letter-spacing:0}
 }
 @media(max-width:585px){#warGrid{display:block}#bigN{max-width:235px;margin:auto}.pineBox button{padding:8px;font-size:13px}.pineBox{padding:13px}}
+
+.pineBox .roomHint{font-size:12px;color:#bbd0dc;line-height:1.6}
+.entryN{margin-top:14px}
+.pineBox .entryN button{margin:0;font-size:15px;padding:12px 4px}
+.inviteRow{display:flex;align-items:center;gap:8px;font-size:13px;color:#e8cb9d;flex-wrap:wrap}
+.inviteRow #roomIdN{font-size:18px;color:#ffdb91;letter-spacing:.08em;padding:6px 10px;border:1px dashed #d5b176aa;background:#372e2270;white-space:normal;overflow-wrap:anywhere}
+#copyN{margin-left:auto}
+.goalN{font-size:13px;line-height:1.7;color:#d0dee8;padding:12px 0 0;border-top:1px solid #ffffff23;margin-top:13px}
+.goalN b{display:block;color:#ffda93;margin-bottom:3px}
+.goalN strong{letter-spacing:0}
+#nickname,#inviteCode{-webkit-user-select:text}
   </style>
 </head>
 <body>
@@ -1143,20 +1154,21 @@ body.net #map-open,body.net #home-guide,body.net .hud-top{display:none!important
       <div class="netLine"><small>WEBSTAR　/　五族联机</small><button id="leaveLobby" aria-label="返回首页">关闭</button></div>
       <section id="loginN">
         <h2>松林集会</h2>
-        <p>最多五位族长，每人指挥七只族猫。率先将 800 食物送回营地，或攻破一座敌营即可获胜。</p>
-        <label>族长昵称<input id="nickname" maxlength="12" autocomplete="nickname" placeholder="输入 1–12 个字，请勿使用真名"></label>
-        <button class="goldN" id="newRoom">创建房间</button>
-        <div class="faintN">或使用朋友的房间码</div>
-        <div class="netLine"><input id="inviteCode" maxlength="8" placeholder="8 位房间码" autocapitalize="characters"><button id="joinRoom">加入房间</button></div>
+        <p>最多五位族长，每人指挥七只族猫。</p>
+        <label>族长昵称<input id="nickname" maxlength="12" autocomplete="nickname" placeholder="输入昵称，请勿使用真名"></label>
+        <label>房间码<input id="inviteCode" maxlength="8" placeholder="例如 CAT、松林或 1234" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go"></label>
+        <div class="roomHint">建房时可自选 2–8 个汉字、英文字母或数字，留空自动生成四位数字。加入时输入同学告诉你的房间码。</div>
+        <div class="netPair entryN"><button id="newRoom" class="goldN">创建房间</button><button id="joinRoom">加入房间</button></div>
       </section>
       <section id="chooseN" hidden>
         <h2>选择你的族群</h2>
-        <div class="netLine"><strong id="roomIdN"></strong><button id="copyN">复制邀请链接</button></div>
+        <div class="inviteRow"><span>房间码</span><button id="roomIdN" title="复制房间码" aria-label="复制房间码"></button><button id="copyN">复制邀请链接</button></div>
         <div id="seatsN"></div>
         <button id="beginN" class="goldN" hidden>开始对局</button>
         <p>空位由电脑暂代。开局后，朋友仍可加入接手。所有人离开后房间将关闭。</p>
       </section>
-      <div id="noteN" role="status"></div>
+      <div id="noteN" role="status" aria-live="polite"></div>
+      <div class="goalN"><b>获胜条件 · 达成任意一项</b><div>率先送回 <strong>800</strong> 食物，或攻破 <strong>1</strong> 座敌营（耐久 <strong>500</strong>）。</div></div>
     </dialog>
     <div id="netLayer" hidden>
       <div id="netStats" class="pineChip"><b id="nClan"></b><div id="nFood"></div><div id="nHome"></div></div>
@@ -4789,10 +4801,14 @@ body.net #map-open,body.net #home-guide,body.net .hud-top{display:none!important
       };
       elN('quitN').onclick=()=>{if(confirm('确定退出？其他玩家可继续，空位由电脑接手。'))resetN();};
       elN('soundN').onclick=()=>{Sound.muted=!Sound.muted;elN('soundN').textContent=Sound.muted?'开启音效':'静音';};
+      elN('roomIdN').onclick=async()=>{
+        try{await navigator.clipboard.writeText(net.word);showNote('房间码已复制。');}
+        catch{showNote('告诉同学房间码「'+net.word+'」即可加入。');}
+      };
       elN('copyN').onclick=async()=>{
-        const link=location.origin+location.pathname+'#room='+net.room.roomId;
+        const link=location.origin+location.pathname+'?room='+net.room.roomId;
         try{await navigator.clipboard.writeText(link);showNote('已复制，发送给朋友即可加入。');}
-        catch{showNote('请将房间码发给朋友：'+net.room.roomId);}
+        catch{showNote('请将房间码发给朋友：'+net.word);}
       };
       function seatsN(){
         const list=elN('seatsN');list.replaceChildren();
@@ -4801,7 +4817,7 @@ body.net #map-open,body.net #home-guide,body.net .hud-top{display:none!important
           b.style.setProperty('--side',tints[i]);b.textContent=s+' · '+directions[i];
           who.textContent=net.names[i]||'空位';b.append(who,i===net.me?'你':net.names[i]?'已加入':net.me<0?'选择':'电脑暂代');
           b.disabled=!!net.names[i]||net.me>=0;b.classList.toggle('on',i===net.me);
-          b.onclick=()=>net.room.send('pick',i);list.append(b);
+          b.onclick=()=>{Sound.init();net.room.send('pick',i);};list.append(b);
         });
         elN('beginN').hidden=net.me<0||net.host!==net.me||net.running;
         showNote(net.me<0?'选择一个空位担任族长。':net.running?'正在进入松林…':net.me===net.host?'你是房主，可邀请朋友或直接开局。':'等待房主开始…');
@@ -4815,22 +4831,34 @@ body.net #map-open,body.net #home-guide,body.net .hud-top{display:none!important
         elN('resultN').showModal();
       }
       elN('resultN').oncancel=e=>e.preventDefault();
-      async function connectN(join){
-        const nick=elN('nickname').value.trim(),code=elN('inviteCode').value.trim().toUpperCase();
+      async function connectN(join,invite=''){
+        const nick=invite?'访客'+(1000+Math.floor(Math.random()*9000)):elN('nickname').value.trim();
+        const code=elN('inviteCode').value.normalize('NFKC').trim().toUpperCase();
         if(!/^[\p{L}\p{N}_-]{1,12}$/u.test(nick)||nick==='电脑')return showNote('请输入 1–12 个汉字、字母或数字作为昵称。');
-        if(join&&!/^[0-9A-F]{8}$/.test(code))return showNote('请检查 8 位房间码。');
+        if(!invite&&(join||code)&&!/^[A-Z0-9\p{Script=Han}]{2,8}$/u.test(code))return showNote('请输入 2–8 个汉字、英文字母或数字作为房间码。');
         if(!/^https?:$/.test(location.protocol))return showNote('请从联机测试网址打开。此文件可以直接玩单人六关。');
         if(net.pending)return;
-        Sound.init();net.pending=true;showNote('正在连接松林…');
+        if(!invite)Sound.init();
+        net.pending=true;showNote(invite?'正在通过邀请链接加入房间…':'正在连接松林…');
         try{
           await sdk();const c=new window.Colyseus.Client(location.origin);
-          const room=join?await c.joinById(code,{nick}):await c.create('forest',{nick});
+          let id=invite;
+          if(join&&!id){
+            const res=await fetch('/room-code?code='+encodeURIComponent(code),{cache:'no-store'});
+            if(!res.ok)return showNote(res.status===404?'找不到这个房间。请核对房间码，或让房主先建房。':'暂时连不上服务器，请再试一次。');
+            id=(await res.json()).id;
+          }
+          const room=join?await c.joinById(id,{nick}):await c.create('forest',{nick,word:code});
           net.room=room;room.reconnection.minUptime=0;
-          try{localStorage.setItem('webstarNick',nick);}catch{}
+          if(!invite)try{localStorage.setItem('webstarNick',nick);}catch{}
           elN('loginN').hidden=true;elN('chooseN').hidden=false;
-          elN('roomIdN').textContent='房间 '+room.roomId;
-          elN('netCode').textContent='房间 '+room.roomId;
-          room.onMessage('seats',v=>{[net.names,net.running,net.host]=v;seatsN();});
+          room.onMessage('seats',v=>{
+            [net.names,net.running,net.host,net.word]=v;
+            net.word=net.word||room.roomId;
+            elN('roomIdN').textContent=net.word;
+            elN('netCode').textContent='房间 '+net.word;
+            seatsN();
+          });
           room.onMessage('seat',v=>{[net.me,net.bases,net.goal]=v;net.target=(net.me+1)%5;seatsN();});
           room.onMessage('busy',()=>showNote('该族刚刚被选中，请选择其他族群。'));
           room.onMessage('notice',noticeN);
@@ -4844,16 +4872,21 @@ body.net #map-open,body.net #home-guide,body.net .hud-top{display:none!important
           });
           room.onDrop(()=>{clearInput();net.offline=true;tipN('连接中断，正在重新连接…');net.until=Infinity;});
           room.onReconnect(()=>{net.offline=false;tipN('已回到原来的族群');});
-          room.onLeave(()=>netFinish('连接已断开','本局房间码 '+room.roomId+'。如仍有朋友在线，可返回大厅并重新加入。'));
+          room.onLeave(()=>netFinish('连接已断开','本局房间码 '+net.word+'。如仍有朋友在线，可返回大厅并重新加入。'));
           elN('beginN').onclick=()=>room.send('begin');
         }catch(e){
-          showNote(join?'无法加入，请检查房间码、剩余空位和网络连接。':'暂时无法建房，请确认已打开联机测试网址并重试。');
+          if(!join&&(Number(e.code)===409||e.message?.includes('正在使用')))showNote('这个房间码已有人使用。要去同学的房间，请点「加入房间」，或换一个码建房。');
+          else showNote(join?'房间已关闭、已满或暂时无法连接。请向房主确认后重试。':'暂时无法建房，请确认已打开联机测试网址并重试。');
           console.warn(e.message);
-        }finally{net.pending=false;}
+        }finally{net.pending=false;if(!net.room)elN('loginN').hidden=false;}
       }
       elN('newRoom').onclick=()=>connectN(false);elN('joinRoom').onclick=()=>connectN(true);
-      const joinLink=location.hash.match(/^#room=([0-9a-f]{8})$/i);
-      if(joinLink||location.hash==='#lobby'){openLobby();if(joinLink)elN('inviteCode').value=joinLink[1];}
+      elN('inviteCode').onkeydown=e=>{if(!e.isComposing&&e.key==='Enter')connectN(true);};
+      const joinLink=(new URLSearchParams(location.search).get('room')||location.hash.slice(6)).toUpperCase();
+      if((new URLSearchParams(location.search).has('room')||location.hash.startsWith('#room='))&&/^(?:[A-F0-9]{8}|[A-F0-9]{20})$/.test(joinLink)){
+        elN('loginN').hidden=true;elN('lobby').showModal();
+        connectN(true,joinLink);
+      }else if(location.hash==='#lobby')openLobby();
       function tipN(msg,from=-1){
         net.from=from;net.until=performance.now()+(from<0?2200:9500);
         elN('msgN').textContent=msg;elN('quickN').hidden=from<0;elN('netTip').hidden=false;
