@@ -3814,7 +3814,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         f.deathSide = Math.random() < 0.5 ? 1 : -1;
         f.baseScale = f.mesh.scale.x || 1;
         const reward = f.isBear ? 35 : 20;
-        dayFood += reward;
+        dayFood += reward;saveDue=timeNow;
         totalFood += reward;
         if (f.isRaider) {
           raidActive = false;
@@ -3986,7 +3986,8 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
 
       function startDay(idx, keepLives = false, restoring = false) {
         endGuidance();newHunt();if(!net.loaded)runKey=Date.now().toString(36)+Math.random().toString(36).slice(2);
-        dayIdx = idx;saveDue=timeNow+12;
+        dayIdx = idx;saveDue=timeNow+saveInterval;
+        if(!net.loaded)attachSlot(idx);
         const cfg = DAYS[dayIdx];
         dayTimeLeft = cfg.duration;
         dayFood = 0; dayCaught = 0; targetReachedToast = false; resetEarlyFinishBtn();
@@ -4174,7 +4175,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         trace=null;
         if(player.carrying.length>=MAX_CARRY){
           endGuidance();returning=campDistance()>=CAMP_R;updateGuidance();
-          showToast(()=>L('已抓满，跟随箭头回营','Full! Follow the arrows home.'),'good',1.8);return;
+          storePause();showToast(()=>L('已抓满，跟随箭头回营','Full! Follow the arrows home.'),'good',1.8);return;
         }
         sniffTimer = 4.0;
         Sound.sniff();
@@ -4272,12 +4273,29 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       // Keep one local checkpoint per day, with read support for the original single slot.
       const pauseKey='webstar.solo.pause.v1',resumeSlot=document.getElementById('solo-resume');
       let saved=null,runKey='',saveDue=0,saveFailed=false;
-      const slotKey=i=>pauseKey+'.'+i;
-      function parseSlot(key){
+      const slotKey=i=>pauseKey+'.'+i, spareKey=i=>slotKey(i)+'.previous';
+      const saveInterval=5;
+      let expectedSlot=null,saveConflict=false,lastSaved=0;
+      function readRaw(key){
+        try{return localStorage.getItem(key);}catch{return null;}
+      }
+      function attachSlot(i){
+        expectedSlot=readRaw(slotKey(i));
+        saveFailed=saveConflict=false;lastSaved=0;
+      }
+      function parseSlot(key,raw=readRaw(key)){
         try{
-          const v=JSON.parse(localStorage.getItem(key));
-          if(!v||!Number.isInteger(v.day)||!DAYS[v.day]||!v.key||!(v.left>0&&v.left<=DAYS[v.day].duration))return null;
-          const validPoint=p=>Number.isFinite(p.x)&&Number.isFinite(p.z);
+          const v=JSON.parse(raw);
+          if(!v||!Number.isInteger(v.day)||!DAYS[v.day]||typeof v.key!=='string'||!v.key||!Number.isFinite(v.left)||!(v.left>0&&v.left<=DAYS[v.day].duration))return null;
+          const validPoint=p=>Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<150&&Math.abs(p.z)<150;
+          const numeric=(p,keys)=>keys.split(' ').every(k=>Number.isFinite(p[k]));
+          if(!numeric(v,'totalFood dayCaught totalCaught lives raidTimer attackCd')||
+             !numeric(v.caughtCounts,'mouse bird hare')||!numeric(v.quest,'birds haul hares silent trips progress')||
+             v.hp<=0||v.campHp<=0||v.player.warmth<=0||v.dayFood<0||
+             !Number.isInteger(v.route)||v.route< -2||v.route>=glades.length||
+             !v.cats.every(c=>['hunt','rest','patrol'].includes(c.task)&&numeric(c,'ang huntTimer heading'))||
+             !v.animals.every(p=>numeric(p,'angle wandTimer hopPhase'))||
+             !v.enemies.every(f=>numeric(f,'hp angle homeX homeZ')&&f.hp>0&&(!f.isRaider||DAYS[v.day].allowRaid)))return null;
           const validType=k=>['hare','bird','mouse'].includes(k);
           const validSite=i=>Number.isInteger(i)&&!!glades[i];
           if(!validPoint(v.player)||!v.caughtCounts||!v.quest||!Array.isArray(v.cats)||v.cats.length!==7||
@@ -4292,6 +4310,8 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       function readSlot(i=dayIdx){
         const own=parseSlot(slotKey(i));
         if(own?.day===i)return own;
+        const spare=parseSlot(spareKey(i));
+        if(spare?.day===i)return {...spare,recovered:true};
         const old=parseSlot(pauseKey);
         return old?.day===i?old:null;
       }
@@ -4305,7 +4325,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         const startLabel=startBtnEl.querySelector('span');
         startLabel.textContent=saved?(restartDay===selectedStartDay?L('确认重开','Confirm reset'):L('重新开始','Start over')):L('开始狩猎','Start hunt');
         startBtnEl.setAttribute('aria-label',startLabel.textContent+L(' · 第 '+(selectedStartDay+1)+' 天 · ',' · Day '+(selectedStartDay+1)+' · ')+DAYS[selectedStartDay].name);
-        if(saved)resumeSlot.textContent=L('继续狩猎 · 第 '+(saved.day+1)+' 天','Resume · Day '+(saved.day+1))+'   '+formatTime(saved.left)+'   ·   '+saved.dayFood+'/'+DAYS[saved.day].target;
+        if(saved)resumeSlot.textContent=(saved.recovered?L('备用存档 · 第 '+(saved.day+1)+' 天','Backup · Day '+(saved.day+1)):L('继续狩猎 · 第 '+(saved.day+1)+' 天','Resume · Day '+(saved.day+1)))+'   '+formatTime(saved.left)+'   ·   '+saved.dayFood+'/'+DAYS[saved.day].target;
       }
       function props(obj,fields){
         const r={};
@@ -4315,7 +4335,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         }
         return r;
       }
-      const heroFields='x z pitch yaw invuln warmth pounceCd';
+      const heroFields='x z pitch yaw invuln warmth pounceCd pounceTimer';
       const catFields='x z heading task ang huntTimer huntState catAtkCd phase';
       const preyFields='x z angle wandTimer hopPhase type fleeing heading alert';
       const foeFields='x z angle patrolAngle homeX homeZ hp enteredCamp atkCd isBear isRaider chasing atkAnim atkDidHit atkTargetPlayer hurtTimer runPhase progress';
@@ -4329,15 +4349,35 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           enemies:foxes.filter(f=>!f.dying).map(f=>props(f,foeFields)),
           quest:{...e,types:[...e.types],visited:[...e.visited].map(p=>glades.indexOf(p)),paid:[...e.paid].map(p=>glades.indexOf(p))},
           route:returning?glades.indexOf(waypoint):-2};
-        saveDue=timeNow+12;
+        saveDue=timeNow+saveInterval;
+        const key=slotKey(dayIdx),backup=spareKey(dayIdx);
         try{
-          localStorage.setItem(slotKey(dayIdx),JSON.stringify(slot));saveFailed=false;
+          // Preserve a newer tab's checkpoint, including its deletion on completion.
+          const prior=localStorage.getItem(key);
+          if(prior!==expectedSlot){saveConflict=saveFailed=true;return false;}
+          const raw=JSON.stringify(slot);
+          if(!parseSlot(key,raw)){saveFailed=true;return false;}
+          const old=parseSlot(key,prior);
+          // setItem is atomic. Keep the last valid record if either write fails.
+          if(old?.key===runKey&&old.day===dayIdx){
+            try{localStorage.setItem(backup,prior);}catch{}
+          }
+          localStorage.setItem(key,raw);
+          expectedSlot=raw;saveFailed=saveConflict=false;lastSaved=slot.stamp;
+          if(old?.key!==runKey){
+            try{localStorage.setItem(backup,raw);}catch{localStorage.removeItem(backup);}
+          }
           if(parseSlot(pauseKey)?.day===dayIdx)localStorage.removeItem(pauseKey);
-        }catch{saveFailed=true;}
+          return true;
+        }catch{saveFailed=true;return false;}
       }
       function dropPause(){
         try{
-          for(const key of [slotKey(dayIdx),pauseKey])if(parseSlot(key)?.key===runKey)localStorage.removeItem(key);
+          if(localStorage.getItem(slotKey(dayIdx))===expectedSlot){
+            for(const key of [spareKey(dayIdx),pauseKey,slotKey(dayIdx)]){
+              if(parseSlot(key)?.key===runKey)localStorage.removeItem(key);
+            }
+          }
         }catch{}
         reflectSlot();
       }
@@ -4345,13 +4385,13 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         if(!v||net.loaded){reflectSlot();return;}
         startDay(v.day,false,true);runKey=v.key;
         ({dayFood,totalFood,dayCaught,totalCaught,hp,lives,campHp,caughtCounts,raidTimer,timeNow,attackCd}=v);
-        saveDue=timeNow+12;focusPrey=preyKeys.includes(v.focusPrey)?v.focusPrey:'';
+        saveDue=timeNow+saveInterval;lastSaved=v.stamp||0;focusPrey=preyKeys.includes(v.focusPrey)?v.focusPrey:'';
         dayTimeLeft=v.left;targetReachedToast=dayFood>=DAYS[dayIdx].target;
         Object.assign(player,props(v.player,heroFields));player.invuln=Math.max(player.invuln,.85);
         camera.position.set(player.x,1.47,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
         player.carrying=v.bag.map(p=>({type:p.type,food:PREY_TYPES[p.type].food,label:PREY_TYPES[p.type].label,silent:p.silent,site:glades[p.site]}));
         const e=v.quest;
-        expedition={...e,stealth:false,types:new Set(e.types),visited:new Set(e.visited.map(i=>glades[i])),paid:new Set(e.paid.map(i=>glades[i]))};
+        expedition={...e,stealth:!!e.stealth&&player.pounceTimer>0,types:new Set(e.types),visited:new Set(e.visited.map(i=>glades[i])),paid:new Set(e.paid.map(i=>glades[i]))};
         v.cats.forEach((data,i)=>{
           const c=clanCats[i];
           Object.assign(c,props(data,catFields));
@@ -4369,7 +4409,8 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         sniffTimer=Math.max(0,v.sniffTimer||0);
         trace=sniffTimer>0?preys[v.traceIndex]||null:null;
         if(v.route>=-1){returning=true;waypoint=glades[v.route]||null;}
-        showToast(()=>L('已继续上次狩猎','Hunt resumed'),'good',1.6);
+        updateGuidance();
+        showToast(()=>v.recovered?L('已用备用存档恢复','Recovered from backup'):L('已继续上次狩猎','Hunt resumed'),'good',2);
         updateHUD();drawRadar();syncOverlays();
       }
       resumeSlot.onclick=()=>{
@@ -4379,6 +4420,15 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         catch{state='title';syncOverlays();resumeSlot.textContent=L('存档读取失败，请重新开始','Could not resume. Start a new hunt.');}
       };
       window.addEventListener('pagehide',storePause);
+      window.addEventListener('storage',e=>{
+        if(net.loaded||!(e.key===null||e.key.startsWith(pauseKey)))return;
+        if(state==='title'){reflectSlot();return;}
+        if(!['playing','paused','map'].includes(state)||readRaw(slotKey(dayIdx))===expectedSlot)return;
+        saveConflict=saveFailed=true;
+        if(state==='playing')togglePause();
+        if(state==='paused')syncPausePicker();
+        if(state==='map')previousMapState='paused';
+      });
 
       const siteName=p=>L(p.zh,p.en),siteDist=p=>Math.hypot(player.x-p.x,player.z-p.z);
       let waypoint=null,expedition,notebook={};
@@ -4489,7 +4539,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         const stop=returning&&!waypoint;
         endGuidance();
         if(!stop&&campDistance()>=CAMP_R){returning=true;updateGuidance();}
-        updateHUD();
+        storePause();updateHUD();
       };
       function bankHunt(){
         const e=expedition,before=e.paid.size;
@@ -4531,7 +4581,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           if(siteDist(p)>10)continue;
           if(waypoint===p)endGuidance();
           if(e.visited.has(p))continue;
-          e.visited.add(p);
+          e.visited.add(p);saveDue=timeNow;
           showToast(()=>siteName(p)+L('　·　嗅闻追踪，首次交付本区猎物 +15',' · Sniff for local prey. First delivery +15'),'good',3.4);
           Sound.sniff();
         }
@@ -4866,7 +4916,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       }
       function closeMap(){
         if(!mapDialog.open)return;
-        mapDialog.close();
+        storePause();mapDialog.close();
         state=document.hidden?'paused':previousMapState;
         syncOverlays();
         if(state==='playing'){updateHUD();drawRadar();}
@@ -5008,6 +5058,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         slash.classList.toggle('bear',!!f.isBear);slash.classList.add('show');
         setTimeout(()=>slash.classList.remove('show'),f.isBear?240:180);
         const name=f.isBear?'棕熊':'红狐';
+        saveDue=timeNow;
         const dropped=player.carrying.pop();
         if(dropped)spawnPrey(dropped.type,dropped.site);
         showToast(()=>EN?((f.isBear?'Brown bear':'Red fox')+' hit you! −'+(f.isBear?32:24)+' HP'+(dropped?' · Dropped a '+PREY_TYPES[dropped.type].label:'')):(name+'击中你，生命 −'+(f.isBear?32:24)+(dropped?'，掉落了'+PREY_TYPES[dropped.type].label:'')),'bad',1.6);
@@ -5285,7 +5336,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
               speed = 5.2;
               if (Math.hypot(cc.targetX - cc.x, cc.targetZ - cc.z) < 1.2) {
                 const gain = 7 + Math.floor(Math.random() * 6);
-                dayFood += gain;
+                dayFood += gain;saveDue=timeNow;
                 totalFood += gain;
                 totalCaught += 1;
                 dayCaught += 1;
@@ -5354,7 +5405,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
             const fullHint =()=>addsBonus?siteName(area)+L(' · 带回营地领取奖励',' · Return for bonus'):EN?(player.carrying.length>=MAX_CARRY?'Full! Return to camp.':'Room for '+(MAX_CARRY-player.carrying.length)+' more.'):(player.carrying.length >= MAX_CARRY ? `已抓满，快回${DAYS[dayIdx].isSpring ? '营地' : '篝火'}！` : `还可再抓 ${MAX_CARRY - player.carrying.length} 只`);
             showToast(()=>EN?('Caught a '+spec.label+' (+'+spec.food+')! '+fullHint()):(`扑到了${spec.label}(+${spec.food})！${fullHint()}`),'good',1.6);
             removeModel(p.mesh);
-            preys.splice(i, 1);
+            preys.splice(i, 1);saveDue=timeNow;
             continue;
           }
 
@@ -5378,8 +5429,8 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
 
         updateEnemies(dt,isRunning);
         if(state!=='playing')return;
+        if(timeNow>=saveDue)storePause();
         if(present){
-          if(timeNow>=saveDue)storePause();
           wild.step();forestAudio();scentCue(closestPrey);updateHUD();drawRadar();
           const cutoff=Math.min(65,2.12/scene.fog.density);
           for(const p of preys)p.mesh.visible=Math.hypot(p.x-player.x,p.z-player.z)<cutoff;
@@ -5529,7 +5580,8 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           b.classList.toggle('active', Number(b.dataset.day) === dayIdx);
           b.setAttribute('aria-pressed',String(Number(b.dataset.day)===dayIdx));
         });
-        document.getElementById('pause-goal').textContent=journalText()+(saveFailed?L('\n无法存档，请勿刷新','\nCannot save. Keep this tab open.'):L('\n已在此浏览器存档','\nSaved in this browser'));
+        const msg=saveConflict?L('另一页已更新存档，本页停止写入','Another tab updated this save. Saving paused.'):saveFailed?L('无法存档，请勿刷新','Cannot save. Keep this tab open.'):L('已在此浏览器存档','Saved in this browser');
+        document.getElementById('pause-goal').textContent=journalText()+'\n'+msg;
         const pd = document.getElementById('pause-desc');
         if (pd && DAYS[dayIdx]) {
           const cfg = DAYS[dayIdx];
@@ -5541,6 +5593,11 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
             pd.textContent = L("风雪暂歇，Webstar 正伏在雪地里竖起耳朵警戒着四周。","The snow lets up. Webstar crouches in the snow, listening.");
           }
         }
+      }
+      function leaveHunt(action){
+        if(!['paused','playing'].includes(state)||storePause())return action();
+        if(state==='playing')togglePause();
+        if(window.confirm(saveConflict?L('另一页已更新存档。要放弃本页进度吗？','Another tab updated this save. Discard this tab’s progress?'):L('存档失败。仍要离开并放弃未保存的进度吗？','Save failed. Leave and lose unsaved progress?')))action();
       }
       function togglePause() {
         if (state === 'playing') { state = 'paused'; syncOverlays(); }
@@ -5583,9 +5640,12 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         btn.addEventListener('click', () => {
           const targetDay = Number(btn.dataset.day) || 0;
           Sound.init();
-          const previous=readSlot(targetDay);
-          if(previous)restoreHunt(previous);
-          else startDay(targetDay,false);
+          if(targetDay===dayIdx&&!saveConflict){togglePause();return;}
+          leaveHunt(()=>{
+            const previous=readSlot(targetDay);
+            if(previous)restoreHunt(previous);
+            else startDay(targetDay,false);
+          });
         });
       });
       startBtnEl.addEventListener('click', () => {
@@ -5637,8 +5697,8 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       document.getElementById('btn-restart').addEventListener('click', () => { Sound.init(); startDay(dayIdx, false); });
       document.getElementById('btn-pause-restart').addEventListener('click', () => startDay(dayIdx, false));
       const pageRefreshEl = document.getElementById('btn-page-refresh');
-      if (pageRefreshEl) pageRefreshEl.addEventListener('click', () => window.location.reload());
-      document.getElementById('btn-pause-title').addEventListener('click', () => { chooseDay(dayIdx);state = 'title'; syncOverlays(); });
+      if (pageRefreshEl) pageRefreshEl.addEventListener('click', () => leaveHunt(()=>window.location.reload()));
+      document.getElementById('btn-pause-title').addEventListener('click', () => leaveHunt(()=>{chooseDay(dayIdx);state='title';syncOverlays();}));
       document.getElementById('btn-next-day').addEventListener('click', () => { Sound.init(); startDay(dayIdx + 1, true); });
       document.getElementById('btn-retry').addEventListener('click', () => { Sound.init(); startDay(state === 'won' ? 0 : dayIdx, false); });
       document.getElementById('btn-end-title').addEventListener('click', () => { state = 'title'; syncOverlays(); });
@@ -5670,7 +5730,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           row.querySelectorAll('.task-pill').forEach((btn) => {
             btn.addEventListener('click', () => {
               Sound.init();
-              cc.task = btn.dataset.task;
+              cc.task = btn.dataset.task;storePause();
               Sound.sniff();
               renderClanPanel();
               showToast(()=>EN?(cc.name+' · '+({hunt:'Hunt',patrol:'Patrol',rest:'Rest by the fire'})[cc.task]):(`已派遣 ${cc.name}：${TASK_LABELS[cc.task]}`),'good',1.4);
