@@ -4754,7 +4754,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
              !v.animals.every(p=>numeric(p,'angle wandTimer hopPhase')&&optional(p,'heading alert')&&optional(p,'fleeing',flag))||
              !v.bag.every(p=>optional(p,'silent',flag))||
              v.enemies.filter(f=>f.isRaider).length>1||
-             !v.enemies.every(f=>optional(f,'patrolAngle atkCd atkAnim hurtTimer runPhase progress facing spin pursuitSpeed gait bound')&&
+             !v.enemies.every(f=>optional(f,'patrolAngle atkCd atkAnim hurtTimer runPhase progress facing spin pursuitSpeed gait bound')&&optional(f,'swipePaw',s=>s===1||s===-1)&&
                optional(f,'enteredCamp isBear isRaider chasing atkDidHit atkTargetPlayer',flag))||
              !v.enemies.every(f=>numeric(f,'hp angle homeX homeZ')&&f.hp>0&&(!f.isRaider||DAYS[v.day].allowRaid)))return null;
           const validType=k=>['hare','bird','mouse'].includes(k);
@@ -4803,7 +4803,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
       const heroFields='x z pitch yaw invuln warmth pounceCd pounceTimer';
       const catFields='x z heading task ang huntTimer huntState catAtkCd phase strike strikeSide';
       const preyFields='x z angle wandTimer hopPhase type fleeing heading alert';
-      const foeFields='x z angle patrolAngle homeX homeZ hp enteredCamp atkCd isBear isRaider chasing atkAnim atkDidHit atkTargetPlayer hurtTimer runPhase progress facing spin pursuitSpeed gait bound';
+      const foeFields='x z angle patrolAngle homeX homeZ hp enteredCamp atkCd isBear isRaider chasing atkAnim atkDidHit atkTargetPlayer hurtTimer runPhase progress facing spin pursuitSpeed gait bound swipePaw';
       const saveBadge=document.getElementById('solo-save'),retrySave=document.getElementById('save-retry');
       let saveIssue='';
       function showSaveStatus(){
@@ -5551,13 +5551,15 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
       function pursue(f,dx,dz,dt){
         const d=Math.hypot(dx,dz),aim=Math.atan2(dx,dz);
         const facing=f.facing??aim,delta=angleDelta(facing,aim);
-        const gap=d-2.95,corner=Math.max(0,Math.cos(delta));
-        const desired=Math.min(9.4,Math.max(0,gap)*5.8)*corner;
+        const gap=d-(f.isBear?3.55:2.95),corner=Math.max(0,Math.cos(delta));
+        const desired=Math.min(9.4,Math.max(0,gap)*(f.isBear?3.55:5.8))*corner;
+        const accel=f.isBear?3.45:8.5,brake=f.isBear?9:16;
         const speed=f.pursuitSpeed||0;
-        f.pursuitSpeed=speed+(desired-speed)*(1-Math.exp(-dt*(desired>speed?8.5:16)));
+        f.pursuitSpeed=speed+(desired-speed)*(1-Math.exp(-dt*(desired>speed?accel:brake)));
         f.angle=aim;
         if(gap>0&&corner>0){
-          f.angle=facing+THREE.MathUtils.clamp(delta,-.62,.62);
+          const bend=f.isBear?.39:.62;
+          f.angle=facing+THREE.MathUtils.clamp(delta,-bend,bend);
           const intended=f.angle;
           walk(f,radiusOf(f),Math.min(gap,f.pursuitSpeed*dt));
           if(f.angle===intended)f.angle=aim;
@@ -5565,14 +5567,42 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           f.angle=aim+Math.PI;walk(f,radiusOf(f),Math.min(2.1-d,3.8*dt));f.angle=aim;
         }
       }
-      function animatePursuit(f,dt){
+      // Rear up around the hind hips, then bring one paw across the body.
+      // The other foreleg absorbs the landing before returning to the gait.
+      function poseBear(f,r,p,ph,g,run,lean,gap,breathe,recoil,dt){
+        const S=THREE.MathUtils.smoothstep,side=f.swipePaw||1;
+        const load=S(p,0,.15)*(1-S(p,.16,.3));
+        const rise=S(p,.09,.355)*(1-S(p,.365,.565));
+        const drive=S(p,.345,.548)*(1-S(p,.57,.79));
+        const land=S(p,.545,.68)*(1-S(p,.69,1));
+        const transfer=Math.sin(ph)*g,breath=.017*breathe;
+        const tilt=.55*rise-.086*drive-.055*load-.066*land+.035*run*Math.sin(ph)+.06*recoil;
+        const rock=side*(.13*rise-.22*drive);
+        const drop=-.084-.088*g+.038*g*Math.sin(2*ph)+breath-.128*load-.14*land;
+        // Keep the rump over the hind paws as shoulders rise.
+        const pivot=.55*rise;
+        r.body.position.set(.87*(Math.cos(pivot)-1)+1.29*Math.sin(pivot)+.13*drive-.05*recoil,
+          drop+.87*Math.sin(pivot)+1.29*(1-Math.cos(pivot)),-.074*side*rise+.035*transfer);
+        r.body.rotation.set(-.092*lean+.046*transfer+.074*rise*side,rock,tilt);
+        r.head.rotation.set(.057*lean,THREE.MathUtils.clamp(gap*.48,-.33,.33)-.85*rock,
+          -.86*tilt-.078*load-.12*drive+.032*breathe);
+        r.jaw.rotation.z=-.048*g-.34*rise-.187*drive-.056*land;
+        r.tail.rotation.z=.055*transfer-.18*rise;
+        f.mesh.userData.sprite.position.y=3.12+1.16*rise-.11*land;
+        for(const s of [-1,1]){
+          r['ear'+s].rotation.z=.32*rise+.21*drive+.13*recoil+.037*breathe;
+        }
+        return {side,rise,drive,land,load,cross:S(p,.409,.61)};
+      }
+      function animateEnemy(f,dt){
+        const bear=!!f.isBear;
         const r=f.mesh.userData.monster,legs=r.motionLegs||(r.motionLegs=wildLegs(r));
         const clamp=THREE.MathUtils.clamp,smooth=THREE.MathUtils.smoothstep;
         const ease=k=>1-Math.exp(-dt*k);
         const dx=f.x-f.lastX,dz=f.z-f.lastZ;
-        const gap=angleDelta(f.facing??f.angle,f.angle),turn=8.1;
-        const desired=clamp(gap*10,-turn,turn);
-        f.spin=(f.spin||0)+(desired-(f.spin||0))*ease(19);
+        const gap=angleDelta(f.facing??f.angle,f.angle),turn=bear?4.32:8.1;
+        const desired=clamp(gap*(bear?6.3:10),-turn,turn);
+        f.spin=(f.spin||0)+(desired-(f.spin||0))*ease(bear?12:19);
         const yaw=f.spin*dt;
         f.facing=(f.facing??f.angle)+yaw;
         f.mesh.rotation.y=f.facing;
@@ -5583,95 +5613,72 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         const speed=dist/Math.max(.00001,dt);
         f.gait=(f.gait||0)+(Math.min(speed/1.45,1)-(f.gait||0))*ease(15);
         f.bound=(f.bound||0)+(smooth(speed,4.25,8.1)-(f.bound||0))*ease(8);
-        const stride=1.12+1.62*Math.min(1,speed/9.4);
+        const stride=bear?1.61+1.86*Math.min(1,speed/9.4):1.12+1.62*Math.min(1,speed/9.4);
         const step=dist/stride,run=f.bound;
         f.runPhase=(f.runPhase+step*2*Math.PI)%(2*Math.PI);
         const ph=f.runPhase,cycle=ph/(2*Math.PI),g=f.gait;
-        const p=f.atkAnim?f.progress:0;
+        const raiding=f.isRaider&&f.enteredCamp&&Math.hypot(f.x,f.z)<3.42;
+        const p=f.atkAnim?f.progress:raiding?Math.min(1,(timeNow%1.18)/.59):0;
         const pulse=(a,b,c,d)=>smooth(p,a,b)*(1-smooth(p,c,d));
         const wind=pulse(0,.27,.27,.46),drive=pulse(.26,.5,.5,.83);
         const recover=pulse(.55,.77,.78,1);
         f.hurtTimer=Math.max(0,(f.hurtTimer||0)-dt);
         const recoil=smooth(f.hurtTimer,0,.17),lean=clamp(f.spin/turn,-1,1);
         const breathe=Math.sin(timeNow*2.6+f.homeX*.68);
-        const bounce=g*(.025*(1-run)*Math.sin(2*ph)+.063*run*Math.cos(ph));
-        const tilt=-.112*wind+.085*drive-.068*recover+.071*run*Math.sin(ph)+.085*recoil;
-        r.body.position.set(-.103*wind+.133*drive-.083*recoil,
-          -.067-.072*g+bounce+.011*breathe-.127*wind+.195*drive-.081*recover,0);
-        r.body.rotation.set(-.139*lean,.036*lean,tilt);
-        r.head.rotation.set(.08*lean,clamp(gap*.72,-.44,.44),-.73*tilt-.15*drive+.061*recoil+.017*breathe);
-        r.jaw.rotation.z=-.032*g-.41*pulse(.04,.28,.4,.55)-.077*recover;
-        r.tail.rotation.y+=(-.52*lean+.138*Math.sin(ph-.55)*g+.076*breathe-r.tail.rotation.y)*ease(9);
-        r.tail.rotation.z=-.087+.12*run+.105*wind-.09*drive+.059*Math.sin(ph-.81)*g;
-        for(const s of [-1,1]){
-          const ear=r['ear'+s];
-          ear.rotation.z=.43*wind+.31*drive+.33*recoil+.052*Math.sin(timeNow*3.4+s+f.homeZ);
-          ear.rotation.x=s*(.25+.22*wind+.14*recoil);
+        let swingPose;
+        if(bear){
+          swingPose=poseBear(f,r,p,ph,g,run,lean,gap,breathe,recoil,dt);
+        }else{
+          const bounce=g*(.025*(1-run)*Math.sin(2*ph)+.063*run*Math.cos(ph));
+          const tilt=-.112*wind+.085*drive-.068*recover+.071*run*Math.sin(ph)+.085*recoil;
+          r.body.position.set(-.103*wind+.133*drive-.083*recoil,
+            -.067-.072*g+bounce+.011*breathe-.127*wind+.195*drive-.081*recover,0);
+          r.body.rotation.set(-.139*lean,.036*lean,tilt);
+          r.head.rotation.set(.08*lean,clamp(gap*.72,-.44,.44),-.73*tilt-.15*drive+.061*recoil+.017*breathe);
+          r.jaw.rotation.z=-.032*g-.41*pulse(.04,.28,.4,.55)-.077*recover;
+          r.tail.rotation.y+=(-.52*lean+.138*Math.sin(ph-.55)*g+.076*breathe-r.tail.rotation.y)*ease(9);
+          r.tail.rotation.z=-.087+.12*run+.105*wind-.09*drive+.059*Math.sin(ph-.81)*g;
+          for(const s of [-1,1]){
+            const ear=r['ear'+s];
+            ear.rotation.z=.43*wind+.31*drive+.33*recoil+.052*Math.sin(timeNow*3.4+s+f.homeZ);
+            ear.rotation.x=s*(.25+.22*wind+.14*recoil);
+          }
         }
         limbInv.copy(r.body.quaternion).invert();
         for(const l of legs){
           const {side:s,front,leg}=l;
-          const offset=(s>0?.5-.35*run:0)+(front?0:.48+.056*run);
+          const offset=bear?(s>0?.5-.22*run:0)+(front?0:.27+.19*run):
+            (s>0?.5-.35*run:0)+(front?0:.48+.056*run);
           const u=(cycle+offset)%1;
-          const support=.46-.18*run,sw=clamp((u-support)/(1-support),0,1);
+          const support=bear?.58-.27*run:.46-.18*run,sw=clamp((u-support)/(1-support),0,1);
           const lift=Math.sin(Math.PI*sw)**2;
           const oldX=l.x*Math.cos(yaw)-l.z*Math.sin(yaw)-advance;
           const oldZ=l.x*Math.sin(yaw)+l.z*Math.cos(yaw)-lateral;
           const ratio=step>.00001?.5*support/step:0;
-          const lead=clamp((advance+yaw*leg.position.z)*ratio,-.42,.42);
+          const maxReach=bear?.54:.42;
+          const lead=clamp((advance+yaw*leg.position.z)*ratio,-maxReach,maxReach);
           const lane=clamp((lateral-yaw*leg.position.x)*ratio,-.13,.13);
           const blend=step<.0001?ease(17):clamp(2.2*step*Math.min(1,5*sw)/(1-u+step),0,1);
           const home=leg.position.x,sideZ=leg.position.z;
-          l.x=home+clamp((oldX-home)*(1-blend)+lead*blend,-.45,.45);
+          l.x=home+clamp((oldX-home)*(1-blend)+lead*blend,-maxReach-.03,maxReach+.03);
           l.z=sideZ+clamp((oldZ-sideZ)*(1-blend)+lane*blend,-.15,.15);
+          if(bear){
+            const {rise,drive:slam,land,load,side,cross}=swingPose;
+            const active=front&&s===side,weight=Math.max(rise,slam,land,load);
+            const liftPaw=lift*g*(1-weight);
+            const extend=active?1.02*rise+1.13*slam:front?.54*rise+.28*slam:-.07*load;
+            const high=active?1.62*rise+.54*slam:front?1.1*rise+.21*slam:0;
+            const sweep=active?.37*rise+(.51-.86*cross)*slam:.082*weight;
+            placePaw(r,l,THREE.MathUtils.lerp(l.x,home,weight)+extend,
+              .138+.21*liftPaw+high,l.z+s*sweep,-.17*liftPaw+(active?.71*rise-.54*slam:0));
+            continue;
+          }
           const swing=lift*g*(1-wind)*(1-drive);
           const x=l.x+(front?.27:-.34)*drive+(front?.084:-.08)*wind;
           const y=.09+.196*swing+(front?.29:.22)*drive;
           placePaw(r,l,x,y,l.z+s*(.062*wind+.043*drive),-.24*swing+(front?.23:-.38)*drive);
         }
-        f.mesh.userData.shadow.material.opacity=1-.47*drive;
-      }
-      function animateEnemy(f,dt){
-        if(!f.isBear)return animatePursuit(f,dt);
-        const r=f.mesh.userData.monster,b=f.isBear,walked=Math.hypot(f.x-f.lastX,f.z-f.lastZ);
-        const v=Math.min(10,walked/dt),ease=1-Math.exp(-dt*13);
-        f.gait=(f.gait||0)+(Math.min(v/2,1)-(f.gait||0))*ease;
-        const gait=f.gait,turn=b?5.1:7.6;
-        if(f.facing===undefined)f.facing=f.angle;
-        const gap=angleDelta(f.facing,f.angle);
-        const wanted=THREE.MathUtils.clamp(gap*8,-turn,turn);
-        f.spin=(f.spin||0)+(wanted-(f.spin||0))*(1-Math.exp(-dt*17));
-        f.facing+=f.spin*dt;f.mesh.rotation.y=f.facing;
-        f.runPhase+=Math.min(walked,dt*10)*Math.PI*2/(b?3.18:2.58);
-        const phase=f.runPhase,p=f.atkAnim?f.progress:0;
-        const smooth=(a,c)=>THREE.MathUtils.smoothstep(p,a,c);
-        const wind=smooth(0,b?.37:.29)*(1-smooth(b?.37:.29,b?.59:.51));
-        const swipe=smooth(b?.35:.28,b?.546:.49)*(1-smooth(.56,.98));
-        const tilt=b?.58*wind-.104*swipe:-.162*wind+.1*swipe;
-        const bob=(b?.04:.032)*gait*Math.sin(2*phase)+.009*Math.sin(timeNow*2.1);
-        r.body.rotation.z=tilt;
-        f.mesh.userData.sprite.position.y=b?3.14+1.02*wind:2.43;
-        r.body.position.y=bob+(b?(.69*wind+.06*swipe):(-.117*wind+.215*swipe));
-        r.head.rotation.z=-tilt*.62-.104*swipe+.022*Math.sin(phase)*gait;
-        r.head.rotation.y=THREE.MathUtils.clamp(f.spin*.051,-.26,.26);
-        r.jaw.rotation.z=-.41*wind-.275*swipe-.036*gait;
-        r.tail.rotation.y=.095*Math.sin(phase*.5)*gait-.048*f.spin;
-        r.tail.rotation.z=.037*Math.sin(phase)*gait+.13*wind;
-        for(const side of [-1,1]){
-          r['ear'+side].rotation.z=.45*wind+.021*Math.sin(timeNow*4+side);
-          for(const front of [true,false]){
-            const id=(front?'f':'b')+side;
-            const step=phase+(side>0?Math.PI:0)+(front?0:1.59+1.32*Math.min(v/9,1));
-            const flex=Math.max(0,Math.sin(step))*gait;
-            const attack=front?(b?(side===1?1.53:.59)*wind+.82*swipe:.48*wind+1.35*swipe):0;
-            const swing=(b?.424:.539)*Math.cos(step)*gait*(1-wind)*(1-swipe);
-            const elbow=(front?1:-1)*.52*flex-.46*wind*(front?1:0);
-            r['leg'+id].rotation.z=swing-.5*elbow+attack-(front?0:tilt);
-            r['shin'+id].rotation.z=elbow;
-            r['foot'+id].rotation.z=-swing-.5*elbow-(front?.46*swipe:0);
-          }
-        }
-        f.mesh.position.set(f.x,0,f.z);
+        f.mesh.userData.shadow.material.opacity=bear?1-.21*swingPose.rise:1-.47*drive;
       }
       function takeHit(f){
         const d=Math.hypot(player.x-f.x,player.z-f.z);
@@ -5732,11 +5739,14 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
             const cat=clanCats.find(c=>Math.hypot(c.x-f.x,c.z-f.z)<reach-.28);
             if(hitPlayer||cat){
               const target=hitPlayer?player:cat;
-              if(!f.isBear&&f.facing!==undefined){
+              if(f.facing!==undefined){
                 f.angle=Math.atan2(target.x-f.x,target.z-f.z);
-                if(Math.abs(angleDelta(f.facing,f.angle))>1.24)continue;
+                if(Math.abs(angleDelta(f.facing,f.angle))>(f.isBear?.95:1.24)){
+                  f.pursuitSpeed=0;continue;
+                }
               }
               if(hitPlayer)token=f;
+              if(f.isBear)f.swipePaw=f.swipePaw===1?-1:1;
               f.pursuitSpeed=0;
               f.angle=Math.atan2(target.x-f.x,target.z-f.z);
               f.atkTargetPlayer=hitPlayer;f.atkDidHit=false;
@@ -5753,14 +5763,8 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
             if(!f.atkAnim)f.atkTargetPlayer=false;
           }else{
             f.chasing=!safe&&d<(player.crouch?6.8:(isRunning?20:15.5))+(f.chasing?2:0);
-            if(f.chasing&&!f.isBear)pursue(f,dx,dz,dt);
-            else if(f.chasing){
-              f.angle=Math.atan2(dx,dz);
-              // Leave room for the wind-up instead of running through Webstar.
-              const gap=d-(f.isBear?3.55:2.95);
-              if(gap>0)walk(f,radiusOf(f),Math.min(gap,9.4*dt));
-              else if(d<2.1){f.angle+=Math.PI;walk(f,radiusOf(f),Math.min(2.1-d,4*dt));f.angle=Math.atan2(dx,dz);}
-            }else{
+            if(f.chasing)pursue(f,dx,dz,dt);
+            else{
               f.pursuitSpeed=0;
               f.patrolAngle+=dt*.42;
               f.angle=Math.atan2(f.homeX+Math.cos(f.patrolAngle)*11-f.x,f.homeZ+Math.sin(f.patrolAngle)*11-f.z);
@@ -5786,7 +5790,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           if(f.atkAnim>0&&!f.atkDidHit&&f.progress>=(f.isBear ? .54:.5)){
             f.atkDidHit=true;
             const reach=f.isBear?4.15:3.35;
-            const withinArc=(x,z,d)=>f.isBear||x*Math.sin(f.angle)+z*Math.cos(f.angle)>=d*.39;
+            const withinArc=(x,z,d)=>x*Math.sin(f.angle)+z*Math.cos(f.angle)>=d*(f.isBear?.06:.39);
             for(const c of clanCats){
               const dx=c.x-f.x,dz=c.z-f.z,d=Math.hypot(dx,dz);
               if(d>=reach||!withinArc(dx,dz,d))continue;
