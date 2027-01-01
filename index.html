@@ -2538,7 +2538,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         c.prowl+=((c.task==='hunt'&&c.huntState==='out'&&!c.focus?1:0)-c.prowl)*k;
         c.strike=Math.max(0,c.strike-dt);
         if(!draw)return;
-        const slash=Math.sin(Math.PI*c.strike/.32);
+        const slash=c.paw?c.paw.reach:Math.sin(Math.PI*c.strike/.32);
         const nearby=(camera.position.x-c.x)**2+(camera.position.z-c.z)**2<15*15;
         if(c.detailVisible!==nearby){
           for(const obj of c.mesh.userData.detail)obj.visible=nearby;
@@ -2548,6 +2548,15 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         const bob=(.011+.012*run)*wave+breathe-.05*c.prowl;
         const rig=c.mesh.userData;
         rig.torso.position.y=bob;
+        if(c.paw){
+          const a=c.paw;
+          rig.torso.position.x=.128*a.reach-.07*a.load;
+          rig.torso.position.y+=.035*a.raise-.08*a.load-.05*a.reach;
+          rig.torso.position.z=-c.strikeSide*.085*a.raise;
+          rig.torso.rotation.y=c.turnRate*.024+c.strikeSide*a.twist;
+          rig.torso.rotation.x=c.bank-c.strikeSide*.12*a.raise;
+          rig.torso.rotation.z=-.08*a.load+.078*a.reach;
+        }
         c.head.position.y=1.095-.045*c.prowl-.055*c.gait+.008*wave;
         c.head.rotation.z=-.045-.07*c.prowl+.016*Math.sin(c.clock*1.8)-slash*.105;
         c.head.rotation.y=.054*c.turnRate;
@@ -2566,14 +2575,20 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           const reach=leg.track?leg.track.x-base:(swing>0?-half*Math.cos(swing*Math.PI):half-u*c.stepLength)*c.gait;
           const hit=!hind&&side===c.strikeSide?slash:0;
           const air=c.air||0;
-          const px=base+reach*(1-air)+(leg.track?0:hind?-.074:.034)+hit*.38+(hind?-.41:.52)*air;
-          const py=.077+(leg.track?leg.track.up*(1-air):arc*arc*(.115+.074*run)*c.gait)+hit*.46+air*(hind?.31:.23);
+          const swipe=c.paw&&!hind&&side===c.strikeSide?c.paw:null;
+          const weight=swipe?swipe.raise:0;
+          const px=base+reach*(1-air)*(1-weight)+(leg.track?0:hind?-.074:.034)+(swipe?.x??hit*.38)+(hind?-.41:.52)*air+.034*weight;
+          const py=.077+(leg.track?leg.track.up*(1-air)*(1-weight):arc*arc*(.115+.074*run)*c.gait)+(swipe?.y??hit*.46)+air*(hind?.31:.23);
           // Bring the hind foot just outside the forefoot during the passing phase.
-          const lane=leg.track?leg.track.z+side*(air*.075+hit*.24):leg.z+(hind?side*Math.max(0,reach)*.246:0);
+          const lane=leg.track?leg.track.z*(1-weight)+leg.z*weight+side*(air*.075+(swipe?.z||0)):leg.z+(hind?side*Math.max(0,reach)*.246:0);
           foot.position.set(px,py,lane);
           foot.rotation.z=-.19*arc*c.gait*(1-2*(c.reverse||0))+hit*.25;
+          if(leg.track)foot.rotation.y=swipe?side*(swipe.twist+.34*swipe.reach):0;
           if(leg.claws)leg.claws.visible=hit>.23||air>.4;
-          const hx=base+reach*(hind?.16:.25),hy=.82+bob+(hind?.036:0)+.028*arc*c.gait;
+          const torso=rig.torso;
+          const hx=base+reach*(hind?.16:.25)+(c.paw?torso.position.x+leg.z*torso.rotation.y:0);
+          const hy=.82+torso.position.y+(hind?.036:0)+.028*arc*c.gait+(c.paw?base*torso.rotation.z:0);
+          const hipZ=c.paw?leg.z+torso.position.z-base*Math.sin(torso.rotation.y):leg.z;
           const ax=px-(hind?.11:.025)+reach*(hind?.32:.12),ay=py+(hind?.207:.092)-.05*arc*c.gait;
           // Two-link bend: elbows point backward, knees forward, hocks behind the pads.
           const vx=ax-hx,vy=ay-hy,D=Math.max(.001,Math.hypot(vx,vy));
@@ -2587,7 +2602,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
             const ca=Math.cos(tilt),sa=Math.sin(tilt);
             for(let j=0;j<=12;j++){
               const offset=size*rx*catSin[j];
-              points.setXYZ(13*row+j,x+ca*offset,y+sa*offset,leg.z+(lane-leg.z)*row/12+size*rz*catCos[j]);
+              points.setXYZ(13*row+j,x+ca*offset,y+sa*offset,hipZ+(lane-hipZ)*row/12+size*rz*catCos[j]);
             }
             row++;
           }
@@ -4047,6 +4062,55 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
       const viewButton=document.getElementById('solo-view');
       let followView=true,hero=null;
       try{followView=localStorage.getItem('webstar.solo.view')!=='eyes';}catch{}
+      // A 420 ms action: gather over the supporting foreleg, rake, then settle.
+      // The wrist and the three claw trails sample the same curve in body space.
+      const clawContact=.12;
+      function clawPose(age,out){
+        const smooth=THREE.MathUtils.smoothstep;
+        const gather=smooth(age,0,.072),cast=smooth(age,.055,.15);
+        const cross=smooth(age,.083,.223),down=smooth(age,.145,.32);
+        out.load=gather*(1-cast);
+        out.raise=smooth(age,0,.085)*(1-down);
+        out.reach=cast*(1-smooth(age,.154,.32));
+        out.twist=.18*out.load-.34*cast*(1-smooth(age,.17,.39));
+        out.x=-.11*out.load+.54*out.reach;
+        out.y=.55*out.raise+.093*out.reach;
+        out.z=(.35-.51*cross)*out.raise;
+        return out;
+      }
+      function buildRake(h){
+        h.paw=clawPose(.42,{});h.sample={};
+        const geometry=new THREE.BufferGeometry(), indices=[];
+        const points=new THREE.BufferAttribute(new Float32Array(3*13*2*3),3);
+        points.setUsage(THREE.DynamicDrawUsage);
+        geometry.setAttribute('position',points);
+        for(let line=0;line<3;line++)for(let j=0;j<12;j++){
+          const k=26*line+2*j;
+          indices.push(k,k+1,k+2,k+2,k+1,k+3);
+        }
+        geometry.setIndex(indices);
+        h.streak=new THREE.MeshBasicMaterial({color:0xffe4a1,side:THREE.DoubleSide,transparent:true,depthWrite:false});
+        h.sweep=new THREE.Mesh(geometry,h.streak);
+        h.sweep.frustumCulled=false;h.sweep.visible=false;h.body.add(h.sweep);
+      }
+      function drawRake(h){
+        const age=h.age,side=h.strikeSide;
+        h.sweep.visible=age>.065&&age<.30;
+        if(!h.sweep.visible)return;
+        const points=h.sweep.geometry.attributes.position;
+        const leg=h.legs.find(l=>!l.hind&&l.side===side);
+        for(let j=0;j<=12;j++){
+          const u=j/12,p=clawPose(Math.max(.046,age-.107*(1-u)),h.sample);
+          const width=.016*Math.sin(u*Math.PI),x=leg.base+.215+p.x,y=.085+p.y,z=leg.z+side*p.z;
+          for(let n=-1;n<=1;n++){
+            const k=26*(n+1)+2*j;
+            points.setXYZ(k,x+n*.026,y+n*.065-width,z);
+            points.setXYZ(k+1,x+n*.026,y+n*.065+width,z);
+          }
+        }
+        points.needsUpdate=true;
+        h.streak.opacity=.94*THREE.MathUtils.smoothstep(age,.065,.109)*(1-THREE.MathUtils.smoothstep(age,.184,.3));
+      }
       function makeLeader(){
         const h={id:'webstar',c:0x696e78,eye:0xb9bf7a,tailColor:0x565c68,patchDark:0x323845,
           darkPaws:0x444954,scale:1.02,bodyLen:1.08,ruffFull:true,fluffyTail:true,
@@ -4058,22 +4122,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         h.shadow=h.mesh.children[h.mesh.children.length-1];
         h.body.add(h.mesh.userData.torso,...h.legs.flatMap(l=>[l.foot,l.skin]));
         h.mesh.add(h.body);
-        h.sweep=new THREE.Group();
-        h.streak=new THREE.MeshBasicMaterial({color:0xffedaf,side:THREE.DoubleSide,transparent:true,depthWrite:false});
-        for(let line=-1;line<=1;line++){
-          const points=[],faces=[];
-          for(let i=0;i<=16;i++){
-            const t=i/16,a=1.48*t-.43,width=.021*Math.sin(t*Math.PI);
-            const x=.62+.95*Math.cos(a)+line*.045,y=.79+.32*t+line*.102,z=1.14*Math.sin(a);
-            points.push(x,y-width,z,x,y+width,z);
-            const k=i*2;
-            if(i)faces.push(k-2,k-1,k,k,k-1,k+1);
-          }
-          const ribbon=new THREE.BufferGeometry();
-          ribbon.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
-          ribbon.setIndex(faces);h.sweep.add(new THREE.Mesh(ribbon,h.streak));
-        }
-        h.sweep.visible=false;h.mesh.add(h.sweep);
+        buildRake(h);
         scene.add(h.mesh);
         return h;
       }
@@ -4124,7 +4173,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
       }
       function switchView(){
         if(net.loaded||!['playing','paused'].includes(state))return;
-        followView=!followView;
+        clawQueued=false;followView=!followView;
         try{localStorage.setItem('webstar.solo.view',followView?'follow':'eyes');}catch{}
         resetView();
       }
@@ -4200,7 +4249,9 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         h.brace=Math.max(0,h.brace-dt);
         const t=THREE.MathUtils.clamp(1-player.pounceTimer/.28,0,1);
         h.air=4*t*(1-t);
-        h.strike=THREE.MathUtils.clamp(attackCd-.10,0,.32)+dt;
+        h.age=THREE.MathUtils.clamp(.42-attackCd,0,.42);
+        clawPose(h.age,h.paw);
+        h.strike=0;
         h.strikeSide=swipeSide?1:-1;
         const walked=stepLeader(h,dx,dz,dt,forward,attacking,ready);
         h.task=player.crouch?'hunt':'patrol';h.huntState='out';
@@ -4208,28 +4259,24 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         h.viewPitch+=(player.pitch-h.viewPitch)*ease(19);
         poseCat(h,walked,dt,draw);
         if(!draw)return;
-        const hit=Math.sin(Math.PI*h.strike/.32),flinch=Math.sin(h.brace*Math.PI/.32);
+        const flinch=Math.sin(h.brace*Math.PI/.32);
         const dip=Math.sin(h.land*Math.PI/.16);
         // Compress on landing. Pitch about the shoulders, not the camera.
         h.body.position.y=.76*h.air;
         h.body.rotation.z=.31*(1-2*t)*h.air-.065*flinch;
-        h.body.rotation.y=-hit*h.strikeSide*.51;
+        // The planted legs stay in the root frame while the shoulders rotate.
         h.body.scale.y=1-.23*h.guard-.12*dip-.14*flinch;
         h.mesh.position.set(h.x,0,h.z);
         h.shadow.material.opacity=1-.74*h.air;
         h.shadow.scale.setScalar(1-.26*h.air);
-        h.sweep.visible=hit>.05;
-        h.sweep.scale.z=h.strikeSide;
-        h.sweep.position.y=h.body.position.y;
-        h.sweep.rotation.y=(.16-h.strike)*5*h.strikeSide;
-        h.streak.opacity=hit*.87;
+        drawRake(h);
         h.head.rotation.z-=.12*h.guard+.12*flinch;
         h.mesh.rotation.y=h.heading;
-        h.mesh.userData.torso.rotation.x=h.bank;
-        h.mesh.userData.torso.rotation.y=h.turnRate*.024;
-        h.head.rotation.y=h.look*.82;
-        h.head.rotation.x=-h.bank*.8;
-        h.head.rotation.z+=.045*h.reverse;
+        const torso=h.mesh.userData.torso;
+        h.head.rotation.y=h.look*.82-.75*torso.rotation.y;
+        h.head.rotation.x=-torso.rotation.x*.8;
+        h.tailPivot.rotation.y-=torso.rotation.y*.9;
+        h.head.rotation.z+=.045*h.reverse-.65*torso.rotation.z;
         h.tailPivot.rotation.y+=-.47+.28*h.gait+.15*Math.sin(h.clock*2.5)+h.tailLag-.29*h.reverse;
         h.tailPivot.rotation.z=-.115+.22*h.gait+.10*Math.sin(h.clock*2);
         h.tailPivot.userData.tip.rotation.y+=h.tailTip-.4;
@@ -4278,7 +4325,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         dayTimeLeft = cfg.duration;
         dayFood = 0; dayCaught = 0; targetReachedToast = false; resetEarlyFinishBtn();
         campHp = 100; raidActive = false; raidFox = null; raidTimer = 22 + Math.random() * 14;
-        attackCd=swipeSide=bobPhase=0;
+        attackCd=swipeSide=bobPhase=0;clawPending=clawQueued=false;
         document.getElementById('fp-swipe-paw').classList.remove('swipe-l','swipe-r');
         clearInput();
         PREY_TYPES.hare.label=cfg.isSpring?L('春野兔','hare'):L('雪兔','snow hare');
@@ -4393,10 +4440,14 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         }
       }
 
-      let swipeSide = 0;
+      let swipeSide = 0,clawPending=false,clawQueued=false;
       function triggerAttack() {
         Sound.init();
-        if (!['playing','online'].includes(state) || attackCd > 0) return;
+        if (!['playing','online'].includes(state))return;
+        if(attackCd>0){
+          if(state==='playing'&&followView&&attackCd<=.095)clawQueued=true;
+          return;
+        }
         attackCd = 0.42;
 
         const swipePaw = document.getElementById('fp-swipe-paw');
@@ -4413,7 +4464,11 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           setTimeout(() => slashEl.classList.remove('show'), 140);
         }
         if(state==='online'){netAct('claw');return;}
-        // Check hit on nearby foxes
+        if(followView){clawPending=true;return;}
+        resolveClaw();
+      }
+      function resolveClaw(){
+        // Sample reach once at contact, including movement during the wind-up.
 
         const fx = -Math.sin(player.yaw);
         const fz = -Math.cos(player.yaw);
@@ -4672,7 +4727,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
       function storePause(){
         if(net.loaded||!['playing','paused','map'].includes(state)||!expedition)return;
         const e=expedition;
-        const slot={key:runKey,stamp:Date.now(),focusPrey,sniffTimer,traceIndex:preys.indexOf(trace),day:dayIdx,left:dayTimeLeft,dayFood,totalFood,dayCaught,totalCaught,hp,lives,campHp,caughtCounts,raidTimer,timeNow,attackCd,
+        const slot={key:runKey,stamp:Date.now(),focusPrey,sniffTimer,traceIndex:preys.indexOf(trace),day:dayIdx,left:dayTimeLeft,dayFood,totalFood,dayCaught,totalCaught,hp,lives,campHp,caughtCounts,raidTimer,timeNow,attackCd,clawPending,swipeSide,
           player:props(player,heroFields),bag:player.carrying.map(p=>({type:p.type,site:glades.indexOf(p.site),silent:p.silent})),
           cats:clanCats.map(c=>props(c,catFields)),
           animals:preys.map(p=>({...props(p,preyFields),site:glades.indexOf(p.site)})),
@@ -4728,6 +4783,8 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         if(!v||net.loaded){reflectSlot();return;}
         startDay(v.day,false,true);runKey=v.key;
         ({dayFood,totalFood,dayCaught,totalCaught,hp,lives,campHp,caughtCounts,raidTimer,timeNow,attackCd}=v);
+        clawPending=v.clawPending===true&&attackCd>.42-clawContact&&attackCd<=.42;
+        swipeSide=v.swipeSide===1?1:0;
         saveDue=timeNow+saveInterval;lastSaved=Number.isFinite(v.stamp)&&v.stamp>0&&v.stamp<=8.64e15?v.stamp:0;saveIssue=v.recovered?'backup':'';showSaveStatus();focusPrey=preyKeys.includes(v.focusPrey)?v.focusPrey:'';
         dayTimeLeft=v.left;targetReachedToast=dayFood>=DAYS[dayIdx].target;
         Object.assign(player,props(v.player,heroFields));player.invuln=Math.max(player.invuln,.85);
@@ -5557,7 +5614,11 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
 
         player.crouch = (keys.shift||crouchPointer!==null) && player.pounceTimer <= 0;
         if (player.pounceCd > 0) player.pounceCd -= dt;
-        if (attackCd > 0) attackCd -= dt;
+        if(attackCd>0)attackCd=Math.max(0,attackCd-dt);
+        if(clawQueued&&attackCd===0){
+          clawQueued=false;
+          if(followView)triggerAttack();
+        }
         if (player.invuln > 0) player.invuln -= dt;
 
         const carrySlow = Math.max(0.76, 1.0 - player.carrying.length * 0.045);
@@ -5780,6 +5841,9 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         }
         
 
+        if(clawPending&&attackCd<=.42-clawContact+1e-8){
+          clawPending=false;resolveClaw();saveDue=timeNow;
+        }
         updateEnemies(dt,isRunning);
         if(state!=='playing')return;
         if(followView)followLeader(dt,present);
@@ -5866,6 +5930,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
       const crouchBtn = document.getElementById('btn-crouch');
       let crouchPointer=null;
       function clearInput(){
+        clawQueued=false;
         endJoy();lookDrag.active=false;crouchPointer=null;
         Object.keys(keys).forEach(k=>keys[k]=false);
         crouchBtn.classList.remove('active');
