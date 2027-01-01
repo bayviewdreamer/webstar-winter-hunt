@@ -4075,7 +4075,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         out.twist=.18*out.load-.34*cast*(1-smooth(age,.17,.39));
         out.x=-.11*out.load+.54*out.reach;
         out.y=.55*out.raise+.093*out.reach;
-        out.z=(.35-.51*cross)*out.raise;
+        out.z=(.46-.60*cross)*out.raise;
         return out;
       }
       function buildRake(h){
@@ -4092,6 +4092,15 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         h.streak=new THREE.MeshBasicMaterial({color:0xffe4a1,side:THREE.DoubleSide,transparent:true,depthWrite:false});
         h.sweep=new THREE.Mesh(geometry,h.streak);
         h.sweep.frustumCulled=false;h.sweep.visible=false;h.body.add(h.sweep);
+        // One reusable glint, only on a confirmed hit, anchored before knockback.
+        const rays=new THREE.BufferGeometry(),v=[];
+        for(let j=0;j<7;j++){
+          const a=j*2*Math.PI/7+.15,b=j%2?.34:.54;
+          for(const r of [.14,b])v.push(r*Math.cos(a),r*Math.sin(a),0);
+        }
+        rays.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+        h.glint=new THREE.LineSegments(rays,new THREE.LineBasicMaterial({color:0xffde87,transparent:true,depthWrite:false}));
+        h.glint.visible=false;scene.add(h.glint);
       }
       function drawRake(h){
         const age=h.age,side=h.strikeSide;
@@ -4101,7 +4110,8 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         const leg=h.legs.find(l=>!l.hind&&l.side===side);
         for(let j=0;j<=12;j++){
           const u=j/12,p=clawPose(Math.max(.046,age-.107*(1-u)),h.sample);
-          const width=.016*Math.sin(u*Math.PI),x=leg.base+.215+p.x,y=.085+p.y,z=leg.z+side*p.z;
+          const width=.023*Math.sin(u*Math.PI),x=leg.base+.22+p.x+.12*p.reach;
+          const y=.085+p.y,z=leg.z+side*(p.z+.13*p.reach);
           for(let n=-1;n<=1;n++){
             const k=26*(n+1)+2*j;
             points.setXYZ(k,x+n*.026,y+n*.065-width,z);
@@ -4142,7 +4152,10 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         const active=followView&&!net.loaded&&state==='playing';
         document.body.classList.toggle('trail-view',active);
         if(active)fitFollowToast();
-        if(hero)hero.mesh.visible=active;
+        if(hero){
+          hero.mesh.visible=active;
+          if(!active)hero.glint.visible=false;
+        }
         if(!followView||net.loaded)sightEnd.value.set(0,0,0);
         viewButton.textContent=followView?L('视角：背后跟随','View: Follow'):L('视角：第一人称','View: First person');
         viewButton.setAttribute('aria-pressed',String(followView));
@@ -4156,6 +4169,8 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           hero.air=hero.guard=hero.brace=hero.land=0;
           hero.beat=hero.reverse=hero.look=hero.bank=hero.tailLag=hero.tailTip=0;
           hero.rest=1.12;
+          hero.focusWeight=hero.travelSpeed=hero.shift=hero.flash=0;
+          hero.glint.visible=false;
           for(const leg of hero.legs)leg.track={x:leg.base+(leg.hind?-.074:.034),z:leg.z,arc:0,up:0};
           beginCatDay(hero);
           hero.heading=player.yaw+Math.PI/2-.33;hero.look=.33;
@@ -4255,7 +4270,23 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         h.strikeSide=swipeSide?1:-1;
         const walked=stepLeader(h,dx,dz,dt,forward,attacking,ready);
         h.task=player.crouch?'hunt':'patrol';h.huntState='out';
+        // Do not pump the lens with paw cadence, turning steps, or impact displacement.
+        const speed=Math.hypot(dx,dz)/(dt||1);
+        const kinetic=speed>13||h.brace>0?0:THREE.MathUtils.smoothstep(speed,1,10.6);
+        h.travelSpeed+=(kinetic-h.travelSpeed)*ease(kinetic>h.travelSpeed?6:4);
+        let near=0;
+        for(const f of foxes){
+          if(f.dying)continue;
+          const x=f.x-h.x,z=f.z-h.z,d=Math.hypot(x,z);
+          if(d>8)continue;
+          const facing=(x*Math.cos(forward)-z*Math.sin(forward))/(d||1);
+          near=Math.max(near,(1-THREE.MathUtils.smoothstep(d,4.5,8))*THREE.MathUtils.smoothstep(facing,.05,.76));
+        }
+        h.focusWeight+=(near-h.focusWeight)*ease(near>h.focusWeight?7:3.4);
+        h.flash=Math.max(0,h.flash-dt);
         h.viewYaw+=angleDelta(h.viewYaw,player.yaw)*ease(24);
+        const offset=camera.aspect<.8?-.34*Math.cos(h.heading-h.viewYaw):.32*h.focusWeight;
+        h.shift+=(offset-h.shift)*(dt?ease(12):1);
         h.viewPitch+=(player.pitch-h.viewPitch)*ease(19);
         poseCat(h,walked,dt,draw);
         if(!draw)return;
@@ -4270,12 +4301,19 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         h.shadow.material.opacity=1-.74*h.air;
         h.shadow.scale.setScalar(1-.26*h.air);
         drawRake(h);
+        h.glint.visible=h.flash>0;
+        if(h.glint.visible){
+          h.glint.quaternion.copy(camera.quaternion);
+          h.glint.scale.setScalar(1.38-h.flash*4);
+          h.glint.material.opacity=Math.min(1,h.flash*8);
+        }
         h.head.rotation.z-=.12*h.guard+.12*flinch;
         h.mesh.rotation.y=h.heading;
         const torso=h.mesh.userData.torso;
         h.head.rotation.y=h.look*.82-.75*torso.rotation.y;
         h.head.rotation.x=-torso.rotation.x*.8;
         h.tailPivot.rotation.y-=torso.rotation.y*.9;
+        h.tailPivot.userData.tip.rotation.z=.115*Math.sin(h.clock*2.35-.72)-.2*h.paw.load+.23*h.paw.reach;
         h.head.rotation.z+=.045*h.reverse-.65*torso.rotation.z;
         h.tailPivot.rotation.y+=-.47+.28*h.gait+.15*Math.sin(h.clock*2.5)+h.tailLag-.29*h.reverse;
         h.tailPivot.rotation.z=-.115+.22*h.gait+.10*Math.sin(h.clock*2);
@@ -4283,18 +4321,17 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         h.tailPivot.rotation.z+=.16*h.guard-.14*h.air;
         h.tailPivot.rotation.y-=.34*h.guard;
         const yaw=h.viewYaw,portrait=camera.aspect<.8;
-        const elevation=THREE.MathUtils.clamp(.571-.64*h.viewPitch,.12,1.12);
-        const side=Math.cos(h.heading-yaw);
-        const radius=(portrait?6.85:5.45)+h.gait*.32;
+        const elevation=THREE.MathUtils.clamp(.571-.64*h.viewPitch+.135*h.focusWeight,.12,1.12);
+        const radius=(portrait?6.85:5.45)+h.travelSpeed*.32;
         // In tall viewports leave room for the tail when crossing the screen.
-        const shift=portrait?-.34*side:0;
+        const shift=h.shift;
         const back=radius*Math.cos(elevation);
         camera.position.set(h.x+back*Math.sin(yaw)+shift*Math.cos(yaw),.79+radius*Math.sin(elevation)-.18*h.prowl,h.z+back*Math.cos(yaw)-shift*Math.sin(yaw));
         camera.rotation.set(-elevation+(portrait?.129:.133),yaw,0,'YXZ');
         sightEnd.value.set(h.x,.82+.68*h.air,h.z);
         camera.updateMatrixWorld();
         sightEnd.value.applyMatrix4(camera.matrixWorldInverse);
-        camera.fov=59+3*h.gait-2*h.prowl;
+        camera.fov=59+3*h.travelSpeed-2*h.prowl;
         camera.updateProjectionMatrix();
       }
 
@@ -4481,6 +4518,11 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           const dot = d > 0.01 ? (dx * fx + dz * fz) / d : 1;
           if (d < 4.6 && dot > 0.15) {
 
+            if(followView&&hero){
+              const surface=Math.max(.25,1-(f.isBear?.95:.63)/Math.max(.1,d));
+              hero.glint.position.set(player.x+dx*surface,f.isBear?1.32:.92,player.z+dz*surface);
+              hero.flash=.175;
+            }
             f.hp -= 28;
             f.hurtTimer = 0.25;
             // Knockback (bears are heavier and resist knockback)
