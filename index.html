@@ -2533,7 +2533,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         c.gait+=(Math.min(1,speed/1.18)-c.gait)*k;
         c.stepLength+=(1.02+Math.min(1,speed/6)*.81-c.stepLength)*k;
         c.phase=(c.phase+walked/(c.scale*c.stepLength))%1;
-        const run=Math.min(1,Math.max(0,(c.stepLength-1.33)/.48)),cycle=2*Math.PI*c.phase;
+        const run=Math.min(1,Math.max(0,(c.stepLength-1.33)/.48)),cycle=2*Math.PI*(c.beat??c.phase);
         const wave=Math.sin(2*cycle)*c.gait;
         c.prowl+=((c.task==='hunt'&&c.huntState==='out'&&!c.focus?1:0)-c.prowl)*k;
         c.strike=Math.max(0,c.strike-dt);
@@ -2562,16 +2562,16 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           const {hind,side,base,skin,foot,shadow,size}=leg;
           const u=(c.phase+(side>0?.5:0)+(hind?.25+.22*run:0))%1;
           const swing=Math.max(0,(u-stance)/(1-stance));
-          const arc=Math.sin(swing*Math.PI);
-          const reach=(swing>0?-half*Math.cos(swing*Math.PI):half-u*c.stepLength)*c.gait;
+          const arc=leg.track?leg.track.arc:Math.sin(swing*Math.PI);
+          const reach=leg.track?leg.track.x-base:(swing>0?-half*Math.cos(swing*Math.PI):half-u*c.stepLength)*c.gait;
           const hit=!hind&&side===c.strikeSide?slash:0;
-          const air=c.air||0,guard=c.guard||0;
-          const px=base+reach*(1-air)+(hind?-.074:.034)+hit*.38+(hind?-.41:.52)*air+(hind?-.08:.14)*guard;
-          const py=.077+arc*arc*(.115+.074*run)*c.gait+hit*.46+air*(hind?.31:.23);
+          const air=c.air||0;
+          const px=base+reach*(1-air)+(leg.track?0:hind?-.074:.034)+hit*.38+(hind?-.41:.52)*air;
+          const py=.077+(leg.track?leg.track.up*(1-air):arc*arc*(.115+.074*run)*c.gait)+hit*.46+air*(hind?.31:.23);
           // Bring the hind foot just outside the forefoot during the passing phase.
-          const lane=leg.z+(hind?side*Math.max(0,reach)*.246:0)+side*(guard*.125+air*.075+(c.body?hit*.24:0));
+          const lane=leg.track?leg.track.z+side*(air*.075+hit*.24):leg.z+(hind?side*Math.max(0,reach)*.246:0);
           foot.position.set(px,py,lane);
-          foot.rotation.z=-.19*arc*c.gait+hit*.25;
+          foot.rotation.z=-.19*arc*c.gait*(1-2*(c.reverse||0))+hit*.25;
           if(leg.claws)leg.claws.visible=hit>.23||air>.4;
           const hx=base+reach*(hind?.16:.25),hy=.82+bob+(hind?.036:0)+.028*arc*c.gait;
           const ax=px-(hind?.11:.025)+reach*(hind?.32:.12),ay=py+(hind?.207:.092)-.05*arc*c.gait;
@@ -4105,8 +4105,11 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         if(followView){
           if(!hero)hero=makeLeader();
           hero.air=hero.guard=hero.brace=hero.land=0;
+          hero.beat=hero.reverse=hero.look=hero.bank=hero.tailLag=hero.tailTip=0;
+          hero.rest=1.12;
+          for(const leg of hero.legs)leg.track={x:leg.base+(leg.hind?-.074:.034),z:leg.z,arc:0,up:0};
           beginCatDay(hero);
-          hero.heading=player.yaw+Math.PI/2-.39;
+          hero.heading=player.yaw+Math.PI/2-.33;hero.look=.33;
           hero.x=player.x;hero.z=player.z;
           hero.viewYaw=player.yaw;hero.viewPitch=player.pitch;
           camera.fov=59;
@@ -4126,12 +4129,69 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         resetView();
       }
       viewButton.onclick=switchView;
+      // Travel and gaze are independent. Fit the planted paws to the actual
+      // post-collision displacement, including steps taken while turning in place.
+      function stepLeader(h,dx,dz,dt,forward,attacking,ready){
+        const clamp=THREE.MathUtils.clamp,ease=r=>1-Math.exp(-r*dt);
+        const span=Math.hypot(dx,dz),walking=span>.035*dt&&span<.01+dt*13&&dt>0;
+        const along=walking?(dx*Math.cos(forward)-dz*Math.sin(forward))/span:0;
+        const side=walking?(dx*Math.sin(forward)+dz*Math.cos(forward))/span:0;
+        const reverse=THREE.MathUtils.smoothstep(-along,.08,.63);
+        h.reverse+=(reverse-h.reverse)*ease(15);
+        h.rest=walking||ready||attacking?0:h.rest+dt;
+        // Backpedal with the chest toward the threat. Ease into a three-quarter idle.
+        const idle=.33*THREE.MathUtils.smoothstep(h.rest,.28,1.12);
+        const bearing=side*((1-reverse)*(1.21-.36*Math.max(0,along))-.59*reverse);
+        const aim=forward-(attacking?0:ready?side*.18:walking?bearing:idle);
+        const error=angleDelta(h.heading,aim);
+        const rate=attacking?29:18;
+        const yawStep=clamp(error*ease(rate),-dt*10,dt*10);
+        h.heading+=yawStep;
+        h.turnRate+=(clamp(yawStep/(dt||1),-4,4)-h.turnRate)*ease(13);
+        h.look+=(clamp(angleDelta(h.heading,forward),-.59,.59)-h.look)*ease(22);
+        h.bank+=(-h.turnRate*.036-h.bank)*ease(10);
+        h.tailLag+=(-h.turnRate*.105-h.tailLag)*ease(7);
+        h.tailTip+=(h.tailLag-h.tailTip)*ease(5);
+        const dist=walking?span/h.scale:0,pivot=.51*Math.abs(yawStep);
+        const travel=Math.hypot(dist,pivot),speed=travel/(dt||1);
+        const run=THREE.MathUtils.smoothstep(speed,1.4,9.5);
+        const stride=.69+1.86*Math.min(1,speed/9)-.17*h.reverse;
+        const advance=Math.min(.24,travel/stride);
+        h.beat=(h.beat+advance)%1;
+        const support=.56-.23*run;
+        const sy=Math.sin(h.heading),cy=Math.cos(h.heading);
+        const x=walking?(dx*cy-dz*sy)/h.scale:0,z=walking?(dx*sy+dz*cy)/h.scale:0;
+        const sin=Math.sin(yawStep),cos=Math.cos(yawStep);
+        for(const leg of h.legs){
+          const {base,hind,side:s}=leg;
+          const phase=(h.beat+(s>0?.5:0)+(hind?.5:0))%1;
+          const u=clamp((phase-support)/(1-support),0,1);
+          const foot=leg.track,lane=leg.z+s*h.guard*.125;
+          const home=base+(hind?-.074:.034)+(hind?-.08:.14)*h.guard;
+          // Inverse of the root motion keeps a supporting paw fixed on the ground.
+          const oldX=cos*foot.x-sin*foot.z-x,oldZ=sin*foot.x+cos*foot.z-z;
+          const ratio=advance>1e-5?support*.5/advance:0;
+          const leadX=clamp((x+yawStep*lane)*ratio,-.43,.43);
+          const leadZ=clamp((z-yawStep*home)*ratio,-.19,.19);
+          const lift=Math.sin(u*Math.PI),flight=h.air;
+          const settle=travel<1e-5||h.brace>0;
+          const blend=flight>0?1:settle?ease(18):Math.min(1,advance/Math.max(.001,1-phase+advance))*Math.min(1,u*5)*2.1;
+          const mix=clamp(blend,0,1);
+          foot.x=home+clamp((oldX-home)*(1-mix)+mix*leadX,-.48,.48);
+          const wide=hind?.095*lift:0;
+          foot.z=lane+clamp((oldZ-lane)*(1-mix)+mix*(leadZ+s*wide),-.215,.215);
+          foot.z=s*Math.max(.084,s*foot.z);
+          foot.up=settle?foot.up*(1-ease(20)):lift*lift*(.105+.10*run);
+          foot.arc=settle?foot.arc*(1-ease(20)):lift;
+        }
+        return travel*h.scale;
+      }
+
       function followLeader(dt,draw){
-        const h=hero,dx=player.x-h.x,dz=player.z-h.z,distance=Math.hypot(dx,dz);
+        const h=hero,dx=player.x-h.x,dz=player.z-h.z;
         const ease=rate=>1-Math.exp(-dt*rate);
         h.x=player.x;h.z=player.z;
         const forward=player.yaw+Math.PI/2;
-        const moving=distance>.02*dt&&dt>0;
         const attacking=attackCd>.08||player.pounceTimer>0;
         const ready=player.crouch&&!attacking;
         h.guard+=((ready?1:0)-h.guard)*ease(21);
@@ -4142,15 +4202,11 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         h.air=4*t*(1-t);
         h.strike=THREE.MathUtils.clamp(attackCd-.10,0,.32)+dt;
         h.strikeSide=swipeSide?1:-1;
-        const idle=!moving&&!attacking&&!player.crouch;
-        const target=moving&&!attacking&&!ready?Math.atan2(-dz,dx):forward-(idle?.39:0);
-        const turn=angleDelta(h.heading,target);
-        h.turnRate=THREE.MathUtils.clamp(turn*4,-2,2);
-        h.heading+=turn*ease(attacking?29:14);
+        const walked=stepLeader(h,dx,dz,dt,forward,attacking,ready);
         h.task=player.crouch?'hunt':'patrol';h.huntState='out';
         h.viewYaw+=angleDelta(h.viewYaw,player.yaw)*ease(24);
         h.viewPitch+=(player.pitch-h.viewPitch)*ease(19);
-        poseCat(h,Math.min(distance,dt*7.1),dt,draw);
+        poseCat(h,walked,dt,draw);
         if(!draw)return;
         const hit=Math.sin(Math.PI*h.strike/.32),flinch=Math.sin(h.brace*Math.PI/.32);
         const dip=Math.sin(h.land*Math.PI/.16);
@@ -4169,10 +4225,14 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         h.streak.opacity=hit*.87;
         h.head.rotation.z-=.12*h.guard+.12*flinch;
         h.mesh.rotation.y=h.heading;
-        h.head.rotation.y+=THREE.MathUtils.clamp(angleDelta(h.heading,forward),-.47,.47)*.81;
-        h.tailPivot.rotation.y+=-.47+.28*h.gait+.15*Math.sin(h.clock*2.5);
+        h.mesh.userData.torso.rotation.x=h.bank;
+        h.mesh.userData.torso.rotation.y=h.turnRate*.024;
+        h.head.rotation.y=h.look*.82;
+        h.head.rotation.x=-h.bank*.8;
+        h.head.rotation.z+=.045*h.reverse;
+        h.tailPivot.rotation.y+=-.47+.28*h.gait+.15*Math.sin(h.clock*2.5)+h.tailLag-.29*h.reverse;
         h.tailPivot.rotation.z=-.115+.22*h.gait+.10*Math.sin(h.clock*2);
-        h.tailPivot.userData.tip.rotation.y-=.4;
+        h.tailPivot.userData.tip.rotation.y+=h.tailTip-.4;
         h.tailPivot.rotation.z+=.16*h.guard-.14*h.air;
         h.tailPivot.rotation.y-=.34*h.guard;
         const yaw=h.viewYaw,portrait=camera.aspect<.8;
