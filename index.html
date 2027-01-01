@@ -1283,6 +1283,14 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
 #solo-save.warn,#pause-save.warn{color:#ffd094}
 #pause-save-row{margin:-4px auto 10px;font-size:12px;line-height:1.5;text-align:center}
 #save-retry{margin-left:6px;border:1px solid #efca8e80;background:#473725;color:#ffe2ad;padding:5px 10px;border-radius:9px;cursor:pointer}
+@media(min-aspect-ratio:6/5){
+  body.trail-view #toast{top:auto;bottom:max(12px,env(safe-area-inset-bottom));left:43%;max-width:39vw}
+}
+body.trail-view #reticle,body.trail-view #fp-swipe-paw,body.trail-view #slash-fx{display:none!important}
+#solo-view{display:block;margin:0 auto 9px;border-radius:14px;padding:6px 15px;border:1px solid #aaccd759;background:#1a3147;color:#d6ebfa;cursor:pointer;font-family:inherit;font-size:13px;line-height:1.45;font-weight:600}
+#solo-view[aria-pressed=true]{background:#163936;color:#bdf7e9;border-color:#7acabc77}
+#solo-view:hover{border-color:#ffd094}
+@media (pointer:fine){#solo-view:after{content:'  ·  V';color:#ffd094}}
 #solo-resume:hover{background:#204b51}
 #title-level-picker .has-save time{color:#98efdb}
 #title-level-picker .has-save time::before{content:'';display:inline-block;width:2px;height:.75em;padding-right:2px;border-inline:2px solid currentColor;vertical-align:-.01em;margin-right:4px}
@@ -1595,6 +1603,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         <div class="eyebrow">PAUSED</div>
         <h2>已暂停</h2>
         <p class="desc" id="pause-desc">微风轻拂，Webstar 正伏在花草间竖起耳朵警戒着四周。</p><div id="pause-goal"></div>
+        <button type="button" id="solo-view" aria-keyshortcuts="V"></button>
         <div id="pause-save-row"><span id="pause-save" role="status"></span><button id="save-retry" type="button" hidden></button></div>
         <div class="secondary-row"><button class="primary-btn" style="flex:1" id="btn-resume">继续狩猎</button>
           <button type="button" class="secondary-btn" style="flex:.65" id="pause-map">查看地图</button></div>
@@ -3993,7 +4002,90 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       document.getElementById('btn-clan').innerHTML=glyph('paw')+'<span>派遣</span>';
       document.getElementById('btn-restart').innerHTML=glyph('undo');
       document.getElementById('joystick-knob').innerHTML=glyph('paw');
+      // The avatar is visual only. Hunting, compass and collision still use the player.
+      const viewButton=document.getElementById('solo-view');
+      let followView=true,hero=null;
+      try{followView=localStorage.getItem('webstar.solo.view')!=='eyes';}catch{}
+      function makeLeader(){
+        const h={id:'webstar',c:0x696e78,eye:0xb9bf7a,tailColor:0x565c68,patchDark:0x323845,
+          darkPaws:0x444954,scale:1.02,bodyLen:1.08,ruffFull:true,fluffyTail:true,
+          earTufts:true,thickLegs:true,darkNose:true,homeAng:0,task:'patrol',x:0,z:0};
+        const model=buildDetailedClanCat(h);
+        Object.assign(h,model,{mesh:model.g});
+        scene.add(h.mesh);
+        return h;
+      }
+      function syncView(){
+        const active=followView&&!net.loaded&&state==='playing';
+        document.body.classList.toggle('trail-view',active);
+        if(hero)hero.mesh.visible=active;
+        viewButton.textContent=followView?L('视角：背后跟随','View: Follow'):L('视角：第一人称','View: First person');
+        viewButton.setAttribute('aria-pressed',String(followView));
+        viewButton.title=L('切换视角（V）','Switch camera (V)');
+      }
+      function resetView(){
+        if(net.loaded)return;
+        if(followView){
+          if(!hero)hero=makeLeader();
+          beginCatDay(hero);
+          hero.heading=player.yaw+Math.PI/2-.39;
+          hero.x=player.x;hero.z=player.z;
+          hero.viewYaw=player.yaw;hero.viewPitch=player.pitch;
+          camera.fov=59;
+          followLeader(0,true);
+        }else{
+          camera.position.set(player.x,player.crouch?.8:1.47,player.z);
+          camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+          camera.fov=66;
+        }
+        camera.updateProjectionMatrix();
+        syncView();
+      }
+      function switchView(){
+        if(net.loaded||!['playing','paused'].includes(state))return;
+        followView=!followView;
+        try{localStorage.setItem('webstar.solo.view',followView?'follow':'eyes');}catch{}
+        resetView();
+      }
+      viewButton.onclick=switchView;
+      function followLeader(dt,draw){
+        const h=hero,dx=player.x-h.x,dz=player.z-h.z,distance=Math.hypot(dx,dz);
+        const ease=rate=>1-Math.exp(-dt*rate);
+        h.x=player.x;h.z=player.z;
+        const forward=player.yaw+Math.PI/2;
+        const moving=distance>.02*dt&&dt>0;
+        const attacking=attackCd>.08||player.pounceTimer>0;
+        const idle=!moving&&!attacking&&!player.crouch;
+        const target=moving&&!attacking?Math.atan2(-dz,dx):forward-(idle?.39:0);
+        const turn=angleDelta(h.heading,target);
+        h.turnRate=THREE.MathUtils.clamp(turn*4,-2,2);
+        h.heading+=turn*ease(attacking?29:14);
+        h.task=player.crouch?'hunt':'patrol';h.huntState='out';
+        h.viewYaw+=angleDelta(h.viewYaw,player.yaw)*ease(24);
+        h.viewPitch+=(player.pitch-h.viewPitch)*ease(19);
+        poseCat(h,Math.min(distance,dt*7.1),dt,draw);
+        if(!draw)return;
+        h.mesh.position.set(h.x,0,h.z);
+        h.mesh.rotation.y=h.heading;
+        h.head.rotation.y+=THREE.MathUtils.clamp(angleDelta(h.heading,forward),-.47,.47)*.81;
+        h.tailPivot.rotation.y+=-.47+.28*h.gait+.15*Math.sin(h.clock*2.5);
+        h.tailPivot.rotation.z=-.115+.22*h.gait+.10*Math.sin(h.clock*2);
+        h.tailPivot.userData.tip.rotation.y-=.4;
+        const yaw=h.viewYaw,portrait=camera.aspect<.8;
+        const elevation=THREE.MathUtils.clamp(.571-.64*h.viewPitch,.12,1.12);
+        const side=Math.cos(h.heading-yaw);
+        const radius=(portrait?6.85:5.45)+h.gait*.32;
+        // In tall viewports leave room for the tail when crossing the screen.
+        const shift=portrait?-.34*side:0;
+        const back=radius*Math.cos(elevation);
+        camera.position.set(h.x+back*Math.sin(yaw)+shift*Math.cos(yaw),.79+radius*Math.sin(elevation)-.18*h.prowl,h.z+back*Math.cos(yaw)-shift*Math.sin(yaw));
+        camera.rotation.set(-elevation+(portrait?.129:.133),yaw,0,'YXZ');
+        camera.fov=59+3*h.gait-2*h.prowl;
+        camera.updateProjectionMatrix();
+      }
+
       function syncOverlays() {
+        syncView();
         if(state!=='playing'){
           quietForest();cue.hidden=true;
           clearInput();resetEarlyFinishBtn();clanPanel.classList.remove('show');
@@ -4071,7 +4163,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           if (cfg.bears) spawnBears(cfg.bears);
         }
         state = 'playing';
-        if(!net.loaded&&!restoring)storePause();
+        if(!net.loaded&&!restoring){resetView();storePause();}
         clanPanel.classList.remove('show');
         syncOverlays();
         updateHUD();
@@ -4495,7 +4587,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         if(v.route>=-1){returning=true;waypoint=glades[v.route]||null;}
         updateGuidance();
         showToast(()=>v.recovered?L('已用备用存档恢复','Recovered from backup'):L('已继续上次狩猎','Hunt resumed'),'good',2);
-        updateHUD();drawRadar();syncOverlays();
+        resetView();updateHUD();drawRadar();syncOverlays();
       }
       resumeSlot.onclick=()=>{
         Sound.init();
@@ -5324,17 +5416,19 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         const distOrigin=Math.hypot(player.x,player.z);trackHunt();
         // Camera first-person eye height (low cat perspective!)
         const isRunning = mag > 0.72 && !player.crouch;
-        const flight=Math.max(0,player.pounceTimer/.28);
-        const lift=4*flight*(1-flight);
-        const targetEyeY=(player.crouch?.8:1.47)+lift*.55;
-        const targetFov = isRunning ? 71 : (player.crouch ? 61 : 66);
-        camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
-        camera.updateProjectionMatrix();
-        const bobY = Math.hypot(vx, vz) > 0.6 && player.pounceTimer <= 0 ? Math.sin(bobPhase) * (isRunning ? 0.13 : 0.07) : 0;
-        camera.position.set(player.x,THREE.MathUtils.lerp(camera.position.y,targetEyeY+bobY*.52,1-Math.exp(-dt*18)),player.z);
-        camera.rotation.order = 'YXZ';
-        camera.rotation.y = player.yaw;
-        camera.rotation.x = player.pitch - .074*lift;
+        if(!followView){
+          const flight=Math.max(0,player.pounceTimer/.28);
+          const lift=4*flight*(1-flight);
+          const targetEyeY=(player.crouch?.8:1.47)+lift*.55;
+          const targetFov = isRunning ? 71 : (player.crouch ? 61 : 66);
+          camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
+          camera.updateProjectionMatrix();
+          const bobY = Math.hypot(vx, vz) > 0.6 && player.pounceTimer <= 0 ? Math.sin(bobPhase) * (isRunning ? 0.13 : 0.07) : 0;
+          camera.position.set(player.x,THREE.MathUtils.lerp(camera.position.y,targetEyeY+bobY*.52,1-Math.exp(-dt*18)),player.z);
+          camera.rotation.order = 'YXZ';
+          camera.rotation.y = player.yaw;
+          camera.rotation.x = player.pitch - .074*lift;
+        }
 
 
         if (!raidActive && DAYS[dayIdx].allowRaid) {
@@ -5516,6 +5610,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
 
         updateEnemies(dt,isRunning);
         if(state!=='playing')return;
+        if(followView)followLeader(dt,present);
         if(timeNow>=saveDue)storePause();
         if(present){
           wild.step();forestAudio();scentCue(closestPrey);updateHUD();drawRadar();
@@ -5635,6 +5730,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           e.preventDefault();if(!e.repeat){if(mapDialog.open)closeMap();else openMap();}return;
         }
         if(mapDialog.open)return;
+        if(k==='v'&&!e.repeat&&!net.loaded){switchView();return;}
         if((k==='p'||k==='escape')&&!e.repeat){togglePause();return;}
         if(k==='r'&&!e.repeat&&['playing','paused','lost'].includes(state)){e.preventDefault();requestHunt(dayIdx);return;}
         if(!['playing','online'].includes(state))return;
@@ -6353,7 +6449,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         finishEarlyEl.textContent=earlyConfirmArmed?L('再点一次确认结束','Tap again to end'):L('✓ 提前结束','✓ End early');
         measureUI=true;
         if(clanPanel.classList.contains('show'))renderClanPanel();
-        if(state==='paused')syncPausePicker();
+        if(state==='paused'){syncPausePicker();syncView();}
         if(state==='map')drawAtlas();
         if(state==='playing'){showSaveStatus();updateHUD();drawRadar();updateGuidance();if(trace)scentCue(trace);}
         if(state==='day_clear')renderDayClear(DAYS[dayIdx]);
