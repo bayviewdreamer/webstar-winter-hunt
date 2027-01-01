@@ -1279,6 +1279,34 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
 }
 #solo-resume:not([hidden]){display:block;width:100%;border:1px solid #7acabc66;background:#173237;color:#bdf7e9;padding:9px 6px;font:600 13px/1.3 system-ui;border-radius:10px;cursor:pointer;margin:0 0 8px}
 #solo-resume:hover{background:#204b51}
+#title-level-picker .has-save time{color:#98efdb}
+#title-level-picker .has-save time::before{content:'';display:inline-block;width:2px;height:.75em;padding-right:2px;border-inline:2px solid currentColor;vertical-align:-.01em;margin-right:4px}
+#fp-carried.show{font-family:inherit;cursor:pointer;pointer-events:auto;background:#113837f5;min-height:30px;padding-inline:10px}
+#fp-carried[aria-pressed=true]{background:#523d1b;color:#ffe5ad;border-color:#ffce77}
+#fp-carried:hover,#fp-carried:focus-visible{border-color:white}
+#scent-filter{display:flex;align-items:center;gap:3px}
+#scent-filter span{font-size:12px;color:#c6d7df;margin-right:3px}
+#scent-filter button{flex:1;min-height:34px;font:600 12px/1.15 system-ui;padding:4px 3px;color:#d6e5e7;background:#132538;border:1px solid #7296a755;border-radius:8px;cursor:pointer;white-space:nowrap}
+#scent-filter button[aria-pressed=true]{background:#f5cd85;color:#231f1a;border-color:#fff0c1}
+#scent-filter button:hover{border-color:#ffe1aa}
+#field-sites button em{font-style:normal;font-size:11px;color:#e8e3cd}
+#field-sites button:disabled{cursor:default;background:#142433}
+#field-sites button[data-match=true]{box-shadow:inset 0 0 0 1px #ffdb8f}
+#field-sites button[data-match=true] em{color:#ffdc98}
+@media(max-width:675px) and (orientation:portrait){
+ #forest-map #atlas{width:min(96%,max(180px,calc(94dvh - 468px)))}
+ #forest-map .atlas-legend{display:none}
+ #field-sites button{padding:5px 3px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #game-wrap #forest-map .atlas-heading #map-day{order:0;width:auto;font-size:11px}
+ #forest-map #atlas{width:min(100%,calc(93dvh - 72px))}
+ #scent-filter button{min-height:28px;font-size:11px}
+ #forest-map .map-notes{gap:4px}
+ #forest-map #map-action{padding:7px}
+ #field-sites button em{display:block;font-size:10px}
+ #forest-map #field-tip{display:none}
+}
 @media(max-height:620px){#solo-resume:not([hidden]){font-size:11px;margin-bottom:6px;padding:5px}#pause-goal{font-size:11px;margin:0 0 6px}}
 #hunt-cue:not([hidden]){position:absolute;top:calc(50% - 65px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 12px;pointer-events:none;white-space:nowrap;z-index:7;background:#10232be0;border:1px solid #f4c575a3;border-radius:99px;font:600 13px/1.2 system-ui;color:#ffe5a6;box-shadow:0 4px 14px #14211638}
 #hunt-cue i{display:block;clip-path:polygon(50% 0,100% 100%,50% 74%,0 100%);width:12px;height:14px;background:currentColor;transform:rotate(var(--bearing))}
@@ -1425,7 +1453,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         </div>
         <div class="hud-sub-row"><button type="button" class="language-switch" aria-label="Switch to English"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.4"/><ellipse cx="12" cy="12" rx="4" ry="9.4"/><path d="M3 9h18M3 15h18"/></svg><span>English</span></button>
           <div id="prey-bag"><span>🐭 0</span><span>🐦 0</span><span>🐰 0</span></div>
-          <div id="fp-carried"></div>
+          <button type="button" id="fp-carried"></button>
           <div id="stealth-badge">潜伏中</div>
           <button type="button" id="btn-finish-early" aria-label="提前结束本关">✓ 提前结束</button>
         </div>
@@ -1507,7 +1535,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       <p>田鼠 +10　知更鸟 +15　野兔 +25</p>
       <h3>带猎物回营</h3>
       <p>点击右上角小地图或按 M 查看全图。上北下南，左西右东。蓝色箭头表示你的位置与朝向，橙点是营地。迷路时开启回营指引，跟随金色箭头走。</p><p>一次最多携带 5 只猎物。进入营地圈即可交付猎物、恢复生命和体温。暴风雪中雷达只显示你和营地。</p>
-      <h3 id="explore-h"></h3><p id="explore-p"></p><h3>族猫与任务</h3>
+      <p id="track-help"></p><h3 id="explore-h"></h3><p id="explore-p"></p><h3>族猫与任务</h3>
       <p>族猫头顶的第一行是名字，第二行是当前行动。按 C 或点击「派遣」可查看全族的行动、调整任务。</p>
       <p>正对敌人爪击（J）。击败红狐 +20，棕熊 +35。红狐闯入营地后会破坏营地，听到警报请赶回支援。</p>
       <p>点击关卡名或按 P 暂停。按 R 重开本关。达标后可连点两次“提前结束”通关。</p>
@@ -1529,7 +1557,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
             <strong id="map-position"></strong>
             <p id="map-bearing"></p>
           </div>
-          <div id="field-goal"></div><div id="field-sites"></div><div id="field-tip"></div><p class="map-help">上北下南，左西右东。蓝色箭头指向你面朝的方向。</p>
+          <div id="field-goal"></div><div id="scent-filter" role="group"><span></span></div><div id="field-sites"></div><div id="field-tip"></div><p class="map-help">上北下南，左西右东。蓝色箭头指向你面朝的方向。</p>
           <button id="map-action" type="button" class="primary-btn"></button>
           <small>查看地图时，游戏已暂停</small>
         </section>
@@ -3125,10 +3153,17 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         const bed=new THREE.BufferGeometry();
         bed.setAttribute('position',new THREE.Float32BufferAttribute(waterPos,3));
         bed.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+        // Four recent splashes in world space, clipped to the river by its own surface.
+        const wakes=Array.from({length:4},()=>new THREE.Vector3(0,0,-100));
+        let wakeHead=0,nextWake=0;
         const water=new THREE.ShaderMaterial({
-          uniforms:{tick:{value:0},frozen:{value:0},mist:{value:scene.fog.color},density:{value:.02}},
-          vertexShader:'varying vec2 st; varying float d; void main(){st=uv;vec4 v=modelViewMatrix*vec4(position,1.);d=length(v.xyz);gl_Position=projectionMatrix*v;}',
-          fragmentShader:`varying vec2 st;varying float d;uniform float tick,frozen,density;uniform vec3 mist;
+          uniforms:{tick:{value:0},wakes:{value:wakes},storm:{value:0},frozen:{value:0},mist:{value:scene.fog.color},density:{value:.02}},
+          vertexShader:'varying vec2 st,worldXZ; varying float d; void main(){st=uv;worldXZ=position.xz;vec4 v=modelViewMatrix*vec4(position,1.);d=length(v.xyz);gl_Position=projectionMatrix*v;}',
+          fragmentShader:`varying vec2 st,worldXZ;varying float d;uniform float tick,frozen,density,storm;uniform vec3 mist,wakes[4];
+            float splash(float r,float u){
+              float w=abs(r-u);
+              return (1.-smoothstep(.012,.066,w))*(1.-u);
+            }
             void main(){
               float edge=abs(2.*st.x-1.);
               float t=tick*(1.-frozen);
@@ -3136,6 +3171,23 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
               float light=smoothstep(1.51,1.94,w);
               vec3 c=mix(vec3(.095,.415,.48),vec3(.43,.78,.77),edge)+.036*w;
               c=mix(c,vec3(.56,.78,.89)+.05*w,frozen);
+              if(frozen<.5&&d<24.){
+                float echo=0.;
+                for(int i=0;i<4;i++){
+                  float age=(tick-wakes[i].z)*1.34;
+                  if(age>=0.&&age<1.){
+                    float r=length(worldXZ-wakes[i].xy)/1.56;
+                    echo+=splash(r,sqrt(age))+.48*splash(r+.19,sqrt(age));
+                  }
+                }
+                if(storm>.5){
+                  vec2 grid=worldXZ*1.6;
+                  float jitter=fract(sin(dot(floor(grid),vec2(12.9898,78.233)))*439.54);
+                  float phase=fract(tick*(1.15+.65*jitter)+jitter);
+                  echo+=.55*splash(length(fract(grid)-.5)*2.2,phase);
+                }
+                c+=vec3(.62,.86,.85)*echo*(1.-smoothstep(8.,24.,d));
+              }
               c+=vec3(.42,.36,.28)*(light+.63*smoothstep(.86,.98,edge+w*.03));
               gl_FragColor=vec4(mix(c,mist,1.-exp(-density*density*d*d)),1.);
             }`
@@ -3159,6 +3211,8 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           dirLight.color.setHex(i<2?0xffe6ba:0xe1efff);
           rimLight.intensity=.23;
           prints.count=foot=0;lastX=0;lastZ=7.45;
+          water.uniforms.storm.value=Number(i===2);
+          nextWake=0;wakes.forEach(v=>v.z=-100);
           prints.material.color.setHex(cfg.isSpring?0x51341b:0x46617a);
         }
         function step(){
@@ -3168,7 +3222,13 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           const dx=player.x-lastX,dz=player.z-lastZ;
           if(Math.hypot(dx,dz)<.93)return;
           lastX=player.x;lastZ=player.z;
-          if(player.pounceTimer>0||inStream(lastX,lastZ)||campDistance()<9)return;
+          if(player.pounceTimer>0||campDistance()<9)return;
+          if(inStream(lastX,lastZ)){
+            if(thaw.visible&&timeNow>=nextWake){
+              wakes[wakeHead++%4].set(lastX,lastZ,timeNow);nextWake=timeNow+.15;
+            }
+            return;
+          }
           const yaw=Math.atan2(dx,dz),side=foot%2?.16:-.16;
           for(let k=0;k<5;k++){
             const u=k?side+(k-2.5)*.072:side,v=k?.15-.032*(k-2.5)**2:0;
@@ -3924,9 +3984,9 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         btnPause.innerHTML=glyph('pause');
       }
 
-      function startDay(idx, keepLives = false) {
+      function startDay(idx, keepLives = false, restoring = false) {
         endGuidance();newHunt();if(!net.loaded)runKey=Date.now().toString(36)+Math.random().toString(36).slice(2);
-        dayIdx = idx;
+        dayIdx = idx;saveDue=timeNow+12;
         const cfg = DAYS[dayIdx];
         dayTimeLeft = cfg.duration;
         dayFood = 0; dayCaught = 0; targetReachedToast = false; resetEarlyFinishBtn();
@@ -3974,14 +4034,16 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         sniffTimer = 0;
 
         clearEntities();
-        for (let i = 0; i < 9; i++) spawnPrey('mouse');
-        for (let i = 0; i < 7; i++) spawnPrey('bird');
-        for (let i = 0; i < 7; i++) spawnPrey('hare');
-        if(!net.loaded)for(const site of glades)for(const k of site.prey)spawnPrey(k,site);
-        spawnFoxes(cfg.foxes);
-        if (cfg.bears) spawnBears(cfg.bears);
-
+        if(!restoring){
+          for (let i = 0; i < 9; i++) spawnPrey('mouse');
+          for (let i = 0; i < 7; i++) spawnPrey('bird');
+          for (let i = 0; i < 7; i++) spawnPrey('hare');
+          if(!net.loaded)for(const site of glades)for(const k of site.prey)spawnPrey(k,site);
+          spawnFoxes(cfg.foxes);
+          if (cfg.bears) spawnBears(cfg.bears);
+        }
         state = 'playing';
+        if(!net.loaded&&!restoring)storePause();
         clanPanel.classList.remove('show');
         syncOverlays();
         updateHUD();
@@ -4167,8 +4229,10 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         if (stealthEl) stealthEl.classList.toggle('show', state === 'playing' && player.crouch);
 
         if (player.carrying.length > 0) {
-          const sum = player.carrying.reduce((acc, c) => acc + c.food, 0);
-          const label=EN?('Carrying '+player.carrying.length+'/'+MAX_CARRY+'  +'+sum+' · Return to camp'):('携带 '+player.carrying.length+'/'+MAX_CARRY+'　+'+sum+' · 回营交付');
+          const sum=deliveryValue(),active=returning&&!waypoint;
+          const label=player.carrying.length+'/'+MAX_CARRY+'   +'+sum+'  ·  '+(active?L('停止引路','Stop route'):L('回营引路','Guide home'));
+          carriedEl.setAttribute('aria-pressed',String(active));
+          carriedEl.title=L('预计交付食物（含首送奖励）','Delivery total including site bonuses');
           if(carriedEl.textContent!==label)carriedEl.textContent=label;
           carriedEl.classList.add('show');
         } else {
@@ -4205,19 +4269,43 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       const treeClearance=.72; // same collision margin used by the first-person controller
 
       // A hunt belongs to the player, not the hosted room. Only banked prey count.
-      // A single local pause slot. Never serialize Three objects, DOM nodes or rooms.
+      // Keep one local checkpoint per day, with read support for the original single slot.
       const pauseKey='webstar.solo.pause.v1',resumeSlot=document.getElementById('solo-resume');
-      let saved=null,runKey='';
-      function readSlot(){
+      let saved=null,runKey='',saveDue=0,saveFailed=false;
+      const slotKey=i=>pauseKey+'.'+i;
+      function parseSlot(key){
         try{
-          const v=JSON.parse(localStorage.getItem(pauseKey));
-          if(v&&Number.isInteger(v.day)&&DAYS[v.day]&&v.left>0&&v.left<=DAYS[v.day].duration&&v.cats.length===7&&v.animals.length<=35&&v.enemies.length<=11&&v.bag.length<=5&&v.bag.concat(v.animals).every(p=>['hare','bird','mouse'].includes(p.type)))return v;
-        }catch{}
-        return null;
+          const v=JSON.parse(localStorage.getItem(key));
+          if(!v||!Number.isInteger(v.day)||!DAYS[v.day]||!v.key||!(v.left>0&&v.left<=DAYS[v.day].duration))return null;
+          const validPoint=p=>Number.isFinite(p.x)&&Number.isFinite(p.z);
+          const validType=k=>['hare','bird','mouse'].includes(k);
+          const validSite=i=>Number.isInteger(i)&&!!glades[i];
+          if(!validPoint(v.player)||!v.caughtCounts||!v.quest||!Array.isArray(v.cats)||v.cats.length!==7||
+             !Array.isArray(v.animals)||v.animals.length>35||!Array.isArray(v.enemies)||v.enemies.length>11||
+             !Array.isArray(v.bag)||v.bag.length>MAX_CARRY||!v.cats.concat(v.animals,v.enemies).every(validPoint)||
+             !v.bag.concat(v.animals).every(p=>validType(p.type)&&(p.site===-1||validSite(p.site)))||
+             !v.quest.types.every(validType)||!v.quest.paid.every(validSite)||!v.quest.visited.every(validSite)||
+             ![v.dayFood,v.hp,v.campHp,v.player.warmth,v.player.yaw,v.player.pitch,v.timeNow].every(Number.isFinite))return null;
+          return v;
+        }catch{return null;}
+      }
+      function readSlot(i=dayIdx){
+        const own=parseSlot(slotKey(i));
+        if(own?.day===i)return own;
+        const old=parseSlot(pauseKey);
+        return old?.day===i?old:null;
       }
       function reflectSlot(){
-        saved=readSlot();resumeSlot.hidden=!saved;
-        if(saved)resumeSlot.textContent=L('继续上次狩猎　·　第 '+(saved.day+1)+' 天','Resume hunt  ·  Day '+(saved.day+1))+'   '+formatTime(saved.left)+'   ›';
+        const slots=DAYS.map((_,i)=>readSlot(i));
+        document.querySelectorAll('#title-level-picker button').forEach((el,i)=>{
+          el.classList.toggle('has-save',!!slots[i]);
+          el.querySelector('time').textContent=formatTime(slots[i]?.left??DAYS[i].duration);
+        });
+        saved=slots[selectedStartDay];resumeSlot.hidden=!saved;
+        const startLabel=startBtnEl.querySelector('span');
+        startLabel.textContent=saved?(restartDay===selectedStartDay?L('确认重开','Confirm reset'):L('重新开始','Start over')):L('开始狩猎','Start hunt');
+        startBtnEl.setAttribute('aria-label',startLabel.textContent+L(' · 第 '+(selectedStartDay+1)+' 天 · ',' · Day '+(selectedStartDay+1)+' · ')+DAYS[selectedStartDay].name);
+        if(saved)resumeSlot.textContent=L('继续狩猎 · 第 '+(saved.day+1)+' 天','Resume · Day '+(saved.day+1))+'   '+formatTime(saved.left)+'   ·   '+saved.dayFood+'/'+DAYS[saved.day].target;
       }
       function props(obj,fields){
         const r={};
@@ -4229,28 +4317,35 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       }
       const heroFields='x z pitch yaw invuln warmth pounceCd';
       const catFields='x z heading task ang huntTimer huntState catAtkCd phase';
-      const preyFields='x z angle wandTimer hopPhase type fleeing heading';
-      const foeFields='x z angle patrolAngle homeX homeZ hp enteredCamp atkCd isBear isRaider chasing';
+      const preyFields='x z angle wandTimer hopPhase type fleeing heading alert';
+      const foeFields='x z angle patrolAngle homeX homeZ hp enteredCamp atkCd isBear isRaider chasing atkAnim atkDidHit atkTargetPlayer hurtTimer runPhase progress';
       function storePause(){
         if(net.loaded||!['playing','paused','map'].includes(state)||!expedition)return;
         const e=expedition;
-        const slot={key:runKey,day:dayIdx,left:dayTimeLeft,dayFood,totalFood,dayCaught,totalCaught,hp,lives,campHp,caughtCounts,raidTimer,timeNow,attackCd,
+        const slot={key:runKey,stamp:Date.now(),focusPrey,sniffTimer,traceIndex:preys.indexOf(trace),day:dayIdx,left:dayTimeLeft,dayFood,totalFood,dayCaught,totalCaught,hp,lives,campHp,caughtCounts,raidTimer,timeNow,attackCd,
           player:props(player,heroFields),bag:player.carrying.map(p=>({type:p.type,site:glades.indexOf(p.site),silent:p.silent})),
           cats:clanCats.map(c=>props(c,catFields)),
           animals:preys.map(p=>({...props(p,preyFields),site:glades.indexOf(p.site)})),
           enemies:foxes.filter(f=>!f.dying).map(f=>props(f,foeFields)),
           quest:{...e,types:[...e.types],visited:[...e.visited].map(p=>glades.indexOf(p)),paid:[...e.paid].map(p=>glades.indexOf(p))},
           route:returning?glades.indexOf(waypoint):-2};
-        try{localStorage.setItem(pauseKey,JSON.stringify(slot));reflectSlot();}catch{saved=null;resumeSlot.hidden=true;}
+        saveDue=timeNow+12;
+        try{
+          localStorage.setItem(slotKey(dayIdx),JSON.stringify(slot));saveFailed=false;
+          if(parseSlot(pauseKey)?.day===dayIdx)localStorage.removeItem(pauseKey);
+        }catch{saveFailed=true;}
       }
       function dropPause(){
-        try{if(readSlot()?.key===runKey)localStorage.removeItem(pauseKey);}catch{}
+        try{
+          for(const key of [slotKey(dayIdx),pauseKey])if(parseSlot(key)?.key===runKey)localStorage.removeItem(key);
+        }catch{}
         reflectSlot();
       }
       function restoreHunt(v){
-        if(!v||net.loaded)return;
-        startDay(v.day);runKey=v.key;clearEntities();
+        if(!v||net.loaded){reflectSlot();return;}
+        startDay(v.day,false,true);runKey=v.key;
         ({dayFood,totalFood,dayCaught,totalCaught,hp,lives,campHp,caughtCounts,raidTimer,timeNow,attackCd}=v);
+        saveDue=timeNow+12;focusPrey=preyKeys.includes(v.focusPrey)?v.focusPrey:'';
         dayTimeLeft=v.left;targetReachedToast=dayFood>=DAYS[dayIdx].target;
         Object.assign(player,props(v.player,heroFields));player.invuln=Math.max(player.invuln,.85);
         camera.position.set(player.x,1.47,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
@@ -4271,14 +4366,17 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           const f=foxes[foxes.length-1];Object.assign(f,props(data,foeFields));
           f.mesh.position.set(f.x,0,f.z);updateFoxHpBar(f);
         }
+        sniffTimer=Math.max(0,v.sniffTimer||0);
+        trace=sniffTimer>0?preys[v.traceIndex]||null:null;
         if(v.route>=-1){returning=true;waypoint=glades[v.route]||null;}
         showToast(()=>L('已继续上次狩猎','Hunt resumed'),'good',1.6);
         updateHUD();drawRadar();syncOverlays();
       }
       resumeSlot.onclick=()=>{
         Sound.init();
-        try{restoreHunt(saved);}
-        catch{try{localStorage.removeItem(pauseKey);}catch{}reflectSlot();startDay(dayIdx);}
+        clearTimeout(restartTimer);restartDay=-1;
+        try{restoreHunt(readSlot(selectedStartDay));}
+        catch{state='title';syncOverlays();resumeSlot.textContent=L('存档读取失败，请重新开始','Could not resume. Start a new hunt.');}
       };
       window.addEventListener('pagehide',storePause);
 
@@ -4299,7 +4397,27 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       ];
       const missionName=i=>L(tasks[i][0],tasks[i][1]);
       // A four-second scent holds its subject while two animals cross paths.
-      let trace=null,soundscape=null;
+      let trace=null,soundscape=null,focusPrey='';
+      const preyKeys=['','mouse','bird','hare'];
+      const filterBar=document.getElementById('scent-filter');
+      for(const kind of preyKeys){
+        const btn=document.createElement('button');btn.type='button';btn.dataset.prey=kind;
+        btn.onclick=()=>{
+          if(focusPrey!==kind){trace=null;focusPrey=kind;}
+          showSites();storePause();
+        };
+        filterBar.append(btn);
+      }
+      const focusLabel=k=>k==='hare'?L('兔','Hare'):k==='bird'?L('知更鸟','Robin'):k==='mouse'?L('田鼠','Vole'):L('全部','Any');
+      function updateFocus(){
+        const title=L('嗅闻','Sniff');
+        filterBar.setAttribute('aria-label',title);
+        filterBar.firstElementChild.textContent=title;
+        for(const btn of filterBar.querySelectorAll('button')){
+          btn.textContent=focusLabel(btn.dataset.prey);
+          btn.setAttribute('aria-pressed',String(focusPrey===btn.dataset.prey));
+        }
+      }
       const cue=document.getElementById('hunt-cue'),caption=cue.querySelector('span');
       function scentCue(nearest){
         if(!nearest||sniffTimer<=0||player.carrying.length>=MAX_CARRY){
@@ -4312,7 +4430,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         const name=PREY_TYPES[trace.type].label;
         cue.style.setProperty('--bearing',offset+'rad');cue.classList.toggle('ready',inRange);
         cue.hidden=false;
-        caption.textContent=(inRange?L('扑击！','Pounce! '):'')+name+' · '+Math.ceil(dist)+' m'+(trace.site&&!expedition.paid.has(trace.site)?'  +15':'');
+        caption.textContent=(inRange?L('扑击！','Pounce! '):'')+name+' · '+Math.ceil(dist)+' m'+(freshSite(trace.site)?'  +15':'');
         const system=wild.sparks;
         system.visible=true;system.material.opacity=Math.min(.94,sniffTimer*2);
         const age=timeNow*2.8,span=Math.min(dist,29);
@@ -4351,9 +4469,28 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       }
 
       function newHunt(){
-        trace=null;cue.hidden=true;if(wild)wild.sparks.visible=false;
+        trace=null;focusPrey='';cue.hidden=true;if(wild)wild.sparks.visible=false;
         expedition={visited:new Set(),paid:new Set(),types:new Set(),birds:0,haul:0,hares:0,silent:0,trips:0,progress:0,stealth:false};
       }
+      function freshSite(site){
+        return !!site&&!expedition.paid.has(site)&&!player.carrying.some(p=>p.site===site);
+      }
+      function deliveryValue(){
+        let sum=0;
+        for(let i=0;i<player.carrying.length;i++){
+          const p=player.carrying[i];
+          sum+=p.food;
+          if(p.site&&!expedition.paid.has(p.site)&&player.carrying.findIndex(q=>q.site===p.site)===i)sum+=15;
+        }
+        return sum;
+      }
+      carriedEl.onclick=()=>{
+        if(state!=='playing'||net.loaded)return;
+        const stop=returning&&!waypoint;
+        endGuidance();
+        if(!stop&&campDistance()>=CAMP_R){returning=true;updateGuidance();}
+        updateHUD();
+      };
       function bankHunt(){
         const e=expedition,before=e.paid.size;
         for(const p of player.carrying){
@@ -4443,7 +4580,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       }
       const sitePanel=document.getElementById('field-sites');
       function showSites(){
-        sitePanel.replaceChildren();
+        updateFocus();sitePanel.replaceChildren();
         glades.forEach((p,i)=>{
           const b=document.createElement('button'),t=document.createElement('b'),d=document.createElement('span');
           b.type='button';b.style.setProperty('--ink',p.color);
@@ -4452,10 +4589,17 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           t.textContent=(paid?'✓ ':i+1+'  ')+siteName(p);
           const near=siteDist(p)<=10;
           d.textContent=near?L('已抵达','Here'):waypoint===p?L('停止引路','Stop route'):Math.round(siteDist(p))+' m  ↗';
-          b.disabled=near;b.append(t,d);b.onclick=()=>setTrail(p);sitePanel.append(b);
+          const types=[...new Set(p.prey)],detail=document.createElement('em');
+          b.dataset.match=String(!!focusPrey&&types.includes(focusPrey));
+          detail.textContent=types.length===3?L('三种猎物','All species'):types.map(k=>focusLabel(k)).join(' · ');
+          if(!near&&waypoint!==p)d.textContent=Math.round(siteDist(p))+' m';
+          if(!paid&&player.carrying.some(q=>q.site===p))detail.textContent=L('首送待交付','Bonus in bag');
+          b.disabled=near;b.append(t,d,detail);b.onclick=()=>setTrail(p);sitePanel.append(b);
         });
         document.getElementById('field-goal').textContent=journalText();
-        document.getElementById('field-tip').textContent=L('点选猎场引路，每处首次交付 +15 食物。','Pick a route. First delivery per site earns +15 food.');
+        document.getElementById('field-tip').textContent=player.carrying.length?
+          L('回营可交付 +','Return for +')+deliveryValue()+L(' 食物，已含奖励。',' food, bonuses included.'):
+          L('选择猎场引路，每处首次交付 +15 食物。','Choose a route. First delivery per site adds 15 food.');
       }
       atlas.addEventListener('click',ev=>{
         const r=atlas.getBoundingClientRect(),x=(ev.clientX-r.left)*550/r.width-275,y=(ev.clientY-r.top)*550/r.height-275;
@@ -4613,6 +4757,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         };
         if(!DAYS[dayIdx].isBlizzard){
           for(const p of preys){
+            if(sniffTimer>0&&focusPrey&&p.type!==focusPrey)continue;
             if(Math.hypot(p.x-player.x,p.z-player.z)>36&&sniffTimer<=0)continue;
             const pos=project(p.x,p.z),hare=p.type==='hare';
             mapCircle(c,pos.x,pos.y,hare?3:2.2,hare?'#f7cb75':'#7ee29f');
@@ -4716,7 +4861,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       }
       function openMap(){
         if(mapDialog.open||!['playing','paused'].includes(state))return;
-        previousMapState=state;state='map';syncOverlays();
+        previousMapState=state;state='map';syncOverlays();storePause();
         drawAtlas();mapDialog.showModal();mapDialog.scrollTop=0;
       }
       function closeMap(){
@@ -5177,7 +5322,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
             dayCaught += n;
             totalCaught += n;
             player.carrying = [];
-            Sound.deliver();
+            Sound.deliver();saveDue=timeNow;
             showToast(()=>L('交付 '+n+' 只猎物　+'+sumFood+' 食物','Delivered '+n+' prey · +'+sumFood+' food')+(bonus?L('（含远郊奖励 '+bonus+'）',' (includes '+bonus+' bonus)'):''),'good',2.6);
           }
         } else {
@@ -5196,22 +5341,24 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           const d = Math.hypot(dx, dz);
           
 
-          p.mesh.userData.ring.visible=sniffTimer>0;
+          const matches=!focusPrey||p.type===focusPrey;
+          p.mesh.userData.ring.visible=sniffTimer>0&&matches;
           p.mesh.userData.ring.material.opacity=Math.min(.8,Math.max(0,sniffTimer*.4));
 
           const catchDist = player.pounceTimer > 0 ? 2.9 : 1.75;
           if (player.carrying.length < MAX_CARRY && d < catchDist && (player.pounceTimer > 0 || !p.fleeing)) {
+            const addsBonus=freshSite(p.site);
             player.carrying.push({ type: p.type, silent:player.crouch||(player.pounceTimer>0&&expedition.stealth),site:p.site, food: spec.food, label: spec.label });
             Sound.catchPrey();
             const area=p.site;
-            const fullHint =()=>area&&!expedition.paid.has(area)?siteName(area)+L(' · 带回营地领取奖励',' · Return for bonus'):EN?(player.carrying.length>=MAX_CARRY?'Full! Return to camp.':'Room for '+(MAX_CARRY-player.carrying.length)+' more.'):(player.carrying.length >= MAX_CARRY ? `已抓满，快回${DAYS[dayIdx].isSpring ? '营地' : '篝火'}！` : `还可再抓 ${MAX_CARRY - player.carrying.length} 只`);
+            const fullHint =()=>addsBonus?siteName(area)+L(' · 带回营地领取奖励',' · Return for bonus'):EN?(player.carrying.length>=MAX_CARRY?'Full! Return to camp.':'Room for '+(MAX_CARRY-player.carrying.length)+' more.'):(player.carrying.length >= MAX_CARRY ? `已抓满，快回${DAYS[dayIdx].isSpring ? '营地' : '篝火'}！` : `还可再抓 ${MAX_CARRY - player.carrying.length} 只`);
             showToast(()=>EN?('Caught a '+spec.label+' (+'+spec.food+')! '+fullHint()):(`扑到了${spec.label}(+${spec.food})！${fullHint()}`),'good',1.6);
             removeModel(p.mesh);
             preys.splice(i, 1);
             continue;
           }
 
-          if(d<closestDist){closestDist=d;closestPrey=p;}
+          if(matches&&d<closestDist){closestDist=d;closestPrey=p;}
           if (d < spec.fleeDist * noiseMult && player.pounceTimer <= 0.1) {
             p.fleeing = true;
             p.angle = Math.atan2(dx, dz);
@@ -5232,6 +5379,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         updateEnemies(dt,isRunning);
         if(state!=='playing')return;
         if(present){
+          if(timeNow>=saveDue)storePause();
           wild.step();forestAudio();scentCue(closestPrey);updateHUD();drawRadar();
           const cutoff=Math.min(65,2.12/scene.fog.density);
           for(const p of preys)p.mesh.visible=Math.hypot(p.x-player.x,p.z-player.z)<cutoff;
@@ -5381,7 +5529,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           b.classList.toggle('active', Number(b.dataset.day) === dayIdx);
           b.setAttribute('aria-pressed',String(Number(b.dataset.day)===dayIdx));
         });
-        document.getElementById('pause-goal').textContent=journalText()+(saved?.key===runKey?L('\n已在此浏览器存档','\nSaved on this browser'):'');
+        document.getElementById('pause-goal').textContent=journalText()+(saveFailed?L('\n无法存档，请勿刷新','\nCannot save. Keep this tab open.'):L('\n已在此浏览器存档','\nSaved in this browser'));
         const pd = document.getElementById('pause-desc');
         if (pd && DAYS[dayIdx]) {
           const cfg = DAYS[dayIdx];
@@ -5399,7 +5547,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         else if (state === 'paused') { state = 'playing'; syncOverlays(); }
       }
 
-      let selectedStartDay = 0;
+      let selectedStartDay = 0,restartDay=-1,restartTimer;
       const startBtnEl = document.getElementById('btn-start');
       const weatherArt = [
         '<circle cx="16" cy="16" r="6"/><path d="M16 2v4m0 20v4M2 16h4m20 0h4M6 6l3 3m14 14 3 3M6 26l3-3M23 9l3-3"/>',
@@ -5417,16 +5565,17 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       const guide = document.getElementById('guide');
       document.getElementById('guide-open').onclick=()=>guide.showModal();
       function chooseDay(i){
-        selectedStartDay=i;bookTitle(i);
+        restartDay=-1;clearTimeout(restartTimer);selectedStartDay=i;bookTitle(i);reflectSlot();
         const d=DAYS[i];
         document.querySelectorAll('#title-level-picker button').forEach((b,j)=>{
           b.classList.toggle('active',i===j);
           b.setAttribute('aria-pressed',String(i===j));
         });
         document.getElementById('mission').innerHTML=EN?('Goal: <b>'+d.target+'</b> food · '+(d.isBlizzard?'No predators · Limited radar':d.foxes+' red '+(d.foxes===1?'fox':'foxes')+' · '+(d.bears?d.bears+' brown bears':'No bears'))):(`目标 <b>${d.target}</b> 食物　·　${d.isBlizzard?'无天敌　·　雷达受限':d.foxes+' 只红狐　·　'+(d.bears?d.bears+' 只棕熊':'无棕熊')}`);
-        startBtnEl.setAttribute('aria-label',L('开始狩猎 · 第 '+d.day+' 天 · ','Start hunt · Day '+d.day+' · ')+d.name);
+
       }
-      chooseDay(Number.isInteger(notebook.next)&&DAYS[notebook.next]?notebook.next:0);
+      const recentSlot=DAYS.map((_,i)=>readSlot(i)).filter(Boolean).sort((a,b)=>(b.stamp||0)-(a.stamp||0))[0];
+      chooseDay(recentSlot?.day??(Number.isInteger(notebook.next)&&DAYS[notebook.next]?notebook.next:0));
       document.getElementById('title-level-picker').addEventListener('click',e=>{
         const btn=e.target.closest('button'); if(btn)chooseDay(+btn.dataset.day);
       });
@@ -5434,10 +5583,19 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         btn.addEventListener('click', () => {
           const targetDay = Number(btn.dataset.day) || 0;
           Sound.init();
-          startDay(targetDay, false);
+          const previous=readSlot(targetDay);
+          if(previous)restoreHunt(previous);
+          else startDay(targetDay,false);
         });
       });
-      startBtnEl.addEventListener('click', () => { Sound.init(); startDay(selectedStartDay, false); });
+      startBtnEl.addEventListener('click', () => {
+        if(readSlot(selectedStartDay)&&restartDay!==selectedStartDay){
+          restartDay=selectedStartDay;reflectSlot();
+          restartTimer=setTimeout(()=>{restartDay=-1;reflectSlot();},3500);
+          return;
+        }
+        clearTimeout(restartTimer);restartDay=-1;Sound.init();startDay(selectedStartDay,false);
+      });
       document.getElementById('btn-resume').addEventListener('click', () => { state = 'playing'; syncOverlays(); });
       document.getElementById('btn-pause').addEventListener('click', togglePause);
             let targetReachedToast = false;
@@ -5480,7 +5638,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       document.getElementById('btn-pause-restart').addEventListener('click', () => startDay(dayIdx, false));
       const pageRefreshEl = document.getElementById('btn-page-refresh');
       if (pageRefreshEl) pageRefreshEl.addEventListener('click', () => window.location.reload());
-      document.getElementById('btn-pause-title').addEventListener('click', () => { state = 'title'; syncOverlays(); });
+      document.getElementById('btn-pause-title').addEventListener('click', () => { chooseDay(dayIdx);state = 'title'; syncOverlays(); });
       document.getElementById('btn-next-day').addEventListener('click', () => { Sound.init(); startDay(dayIdx + 1, true); });
       document.getElementById('btn-retry').addEventListener('click', () => { Sound.init(); startDay(state === 'won' ? 0 : dayIdx, false); });
       document.getElementById('btn-end-title').addEventListener('click', () => { state = 'title'; syncOverlays(); });
@@ -5968,7 +6126,8 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       const jobLabelsZH=Object.fromEntries(Object.entries(catJobs).map(([k,v])=>[k,v[0]]));
       const ordersZH={...ordersN},messagesZH={...phrasesN};
       function updateLanguage(){
-        reflectSlot();elN('explore-h').textContent=L('远郊猎场与星级','Hunting grounds and stars');
+        elN('explore-h').textContent=L('远郊猎场与星级','Hunting grounds and stars');
+        elN('track-help').textContent=L('在地图上选择要嗅闻的猎物，再按嗅闻追踪。点绿色背包数字可开启回营指引，显示的食物已含猎场奖励。暂停时各关分别保存在本浏览器，回到选关页可继续。','Choose a prey type on the map, then sniff to track it. Tap the green food count for directions home. The total includes site bonuses. Pausing saves each day separately in this browser. Choose that day to resume.');
         elN('explore-p').textContent=L('点地图上的猎场，跟随箭头。北边多兔，东边多鸟，西边多田鼠，南边三种都有。每关从各猎场首次带回猎物可多得 15 食物。通关得一星，完成当日挑战、从两处不同猎场交付猎物各加一星。最高星级与下一关保存在本浏览器。','Choose a site on the map and follow the arrows. Find hares north, robins east, voles west and all three south. The first delivery from each site adds 15 food per day. Earn a star for winning, one for the daily challenge and one for delivering prey from two sites. Your best stars and next day are saved on this browser.');
         DAYS.forEach((d,i)=>{d.name=L(levelNames[i],levelNamesEN[i]);});
         document.querySelectorAll('.level-picker .level-btn').forEach(btn=>{
