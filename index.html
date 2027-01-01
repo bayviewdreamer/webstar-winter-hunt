@@ -2939,7 +2939,10 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         const solo=!net.loaded;
         WORLD_R=solo?102:68;
         if(solo&&!wild)wild=buildWilds();
-        if(wild)wild.root.visible=solo;
+        if(wild){
+          wild.root.visible=solo;
+          for(const surface of wild.springSurfaces)surface.node.material=solo?surface.soloMat:surface.original;
+        }
         ground.visible=!solo;
         campFireInner.material.visible=campFireOuter.material.visible=!solo;
         flames.forEach(fl=>fl.material.visible=!solo);
@@ -2949,6 +2952,30 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         else{hemiLight.intensity=.74;dirLight.color.setHex(0xfff1dc);hemiLight.groundColor.setHex(0x647587);rimLight.intensity=.19;}
         trees.splice(0,trees.length,...(solo?wild.blocks:classicTrees));
         routeGrid=null;
+      }
+      // Only foliage, rocks and trunks between the lens and the leader fade.
+      // Use view space so instanced trees and ordinary meshes share the same test.
+      const sightEnd={value:new THREE.Vector3()};
+      function clearSight(material){
+        material.onBeforeCompile=program=>{
+          program.uniforms.sightEnd=sightEnd;
+          program.vertexShader='varying vec3 sightPoint;\n'+program.vertexShader.replace(
+            '#include <project_vertex>','#include <project_vertex>\nsightPoint=mvPosition.xyz;');
+          program.fragmentShader='varying vec3 sightPoint; uniform vec3 sightEnd;\n'+program.fragmentShader.replace(
+            '#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+              if(sightEnd.z < -1.0){
+                float along=dot(sightPoint,sightEnd)/dot(sightEnd,sightEnd);
+                if(along>0.0 && along<1.0){
+                  vec3 delta=sightPoint-sightEnd*along;
+                  delta.y*=.46;
+                  float edge=smoothstep(.68,1.0,length(delta)/(1.04+1.69*along));
+                  float keep=max(edge,smoothstep(.87,1.0,along));
+                  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+                  if(keep<=grain)discard;
+                }
+              }`);
+        };
+        return material;
       }
       function buildWilds(){
         let seed=51208;
@@ -3124,6 +3151,14 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         }
         strawGeo.setAttribute('position',new THREE.Float32BufferAttribute(a,3));
         const straw=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
+        [barkMat,needles,solid,straw].forEach(clearSight);
+        const isolated=new Map(),springSurfaces=[];
+        springCampGroup.traverse(node=>{
+          if(!node.isMesh||!node.material.isMeshLambertMaterial)return;
+          const original=node.material;
+          if(!isolated.has(original))isolated.set(original,clearSight(original.clone()));
+          springSurfaces.push({node,original,soloMat:isolated.get(original)});
+        });
         tileGeo(strawGeo,straw,grassRows,thaw,24,33);instances(strawGeo,straw,rush,root);
         const peaks=[],snowLine=[];
         for(let i=0;i<55;i++){
@@ -3169,6 +3204,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           const near=campDistance();
           campBeacon.material.opacity=THREE.MathUtils.clamp((near-16)/230,0,.135);
           if(thaw.visible)return;
+          flare.visible=!followView||camera.position.x*player.x+camera.position.z*player.z>0;
           flare.rotation.y=Math.atan2(player.x,player.z);
           flameMaterial.uniforms.t.value=timeNow;flameMaterial.uniforms.fogD.value=scene.fog.density;
           for(let j=0;j<28;j++){
@@ -3282,7 +3318,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         }
         const sparks=new THREE.InstancedMesh(ico,new THREE.MeshBasicMaterial({color:0xffdc68,transparent:true,depthWrite:false}),48);
         sparks.visible=false;sparks.frustumCulled=false;root.add(sparks);
-        return {root,blocks,season,step,ring,thaw,frost,sparks};
+        return {root,blocks,season,step,ring,thaw,frost,sparks,springSurfaces};
       }
 
       // Weather follows the camera, so moving toward the edge doesn't leave the storm.
@@ -4044,16 +4080,21 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
       function fitFollowToast(){
         if(!document.body.classList.contains('trail-view'))return;
         const start=document.getElementById('joystick-zone').getBoundingClientRect().right;
-        const end=document.querySelector('.controls .actions').getBoundingClientRect().left;
+        const end=Math.min(...Array.from(document.querySelectorAll('.controls .act-btn'),b=>b.getBoundingClientRect().left));
         const style=document.getElementById('toast').style;
         style.setProperty('--follow-mid',((start+end)/2)+'px');
-        style.setProperty('--follow-space',Math.max(120,end-start-26)+'px');
+        style.setProperty('--follow-space',Math.max(112,end-start-44)+'px');
+      }
+      if(window.ResizeObserver){
+        const resizeFollow=new ResizeObserver(fitFollowToast);
+        for(const item of document.querySelectorAll('.controls,.controls .actions,#joystick-zone'))resizeFollow.observe(item);
       }
       function syncView(){
         const active=followView&&!net.loaded&&state==='playing';
         document.body.classList.toggle('trail-view',active);
         if(active)fitFollowToast();
         if(hero)hero.mesh.visible=active;
+        if(!followView||net.loaded)sightEnd.value.set(0,0,0);
         viewButton.textContent=followView?L('视角：背后跟随','View: Follow'):L('视角：第一人称','View: First person');
         viewButton.setAttribute('aria-pressed',String(followView));
         viewButton.title=L('切换视角（V）','Switch camera (V)');
@@ -4143,6 +4184,9 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         const back=radius*Math.cos(elevation);
         camera.position.set(h.x+back*Math.sin(yaw)+shift*Math.cos(yaw),.79+radius*Math.sin(elevation)-.18*h.prowl,h.z+back*Math.cos(yaw)-shift*Math.sin(yaw));
         camera.rotation.set(-elevation+(portrait?.129:.133),yaw,0,'YXZ');
+        sightEnd.value.set(h.x,.82+.68*h.air,h.z);
+        camera.updateMatrixWorld();
+        sightEnd.value.applyMatrix4(camera.matrixWorldInverse);
         camera.fov=59+3*h.gait-2*h.prowl;
         camera.updateProjectionMatrix();
       }
