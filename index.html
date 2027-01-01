@@ -1313,6 +1313,18 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
 #hunt-cue.ready:not([hidden]){background:#103e2feb;border-color:#9de0a5;color:#beffc7}
 @media(max-width:550px){#hunt-cue:not([hidden]){font-size:11.5px}}
 @media(max-height:470px){#hunt-cue:not([hidden]){top:calc(50% - 43px);padding:4px 8px;font-size:11px}}
+    #hunt-choice{margin:auto;width:min(380px,92vw);max-height:90dvh;overflow:auto;padding:22px;border:1px solid #9ac3b56b;border-radius:22px;color:#f5f5ea;background:linear-gradient(155deg,#1b4144,#112636 72%);box-shadow:0 15px 65px #03111dad;text-align:left;touch-action:pan-y}
+    #hunt-choice::backdrop{background:#061422bd;backdrop-filter:blur(5px)}
+    #choice-day{display:flex;align-items:center;gap:8px;color:#a6e3cd;font-weight:700;font-size:13px;letter-spacing:.06em}
+    #choice-day:before{content:"";width:9px;height:9px;background:currentColor;border-radius:100% 0;transform:rotate(-12deg)}
+    #choice-title{font:700 22px/1.3 system-ui;margin:10px 0;color:inherit}
+    #choice-stats{background:#081c267a;border-radius:10px;padding:10px 12px;color:#ffda93;font:600 14px/1.45 system-ui;font-variant-numeric:tabular-nums}
+    #choice-note{font:14px/1.5 system-ui;color:#d5e3e6;margin:12px 0}
+    #hunt-choice button{width:100%;min-height:44px;padding:8px 10px;border:1px solid #b0dcd443;border-radius:12px;background:#193745;color:#e5f2f2;font:650 14px/1.35 system-ui;cursor:pointer}
+    #hunt-choice #choice-load{background:#b3e9d4;color:#0a3436;margin-bottom:8px}
+    #hunt-choice #choice-reset{color:#ffd5b9;background:#492f3080;border-color:#f2a28360;margin-bottom:8px}
+    #hunt-choice button:is(:hover,:focus-visible){outline:2px solid #ffdb95;outline-offset:2px}
+    @media(max-height:460px){#hunt-choice{padding:12px 16px;max-height:96dvh}#choice-title{font-size:18px;margin:4px 0}#choice-note{margin:6px 0}#choice-stats{padding:5px 10px}#hunt-choice button{min-height:38px}}
   </style>
 </head>
 <body>
@@ -1526,6 +1538,15 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           <button id="openNet"><svg viewBox="0 0 32 30" width="23" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="16" cy="7" r="4"/><circle cx="5" cy="11" r="3"/><circle cx="27" cy="11" r="3"/><path d="M8 25v-3a8 8 0 0 1 16 0v3zM5 23H1v-2a5 5 0 0 1 6-5m20 7h4v-2a5 5 0 0 0-6-5"/></svg>五族联机</button></div>
       </main>
     </div>
+    <dialog id="hunt-choice" aria-labelledby="choice-title" aria-describedby="choice-day choice-stats choice-note">
+      <div id="choice-day"></div>
+      <h2 id="choice-title"></h2>
+      <div id="choice-stats"></div>
+      <p id="choice-note" role="status"></p>
+      <button id="choice-load" type="button"></button>
+      <button id="choice-reset" type="button"></button>
+      <button id="choice-cancel" type="button" autofocus></button>
+    </dialog>
     <dialog id="guide"><button type="button" class="language-switch" aria-label="Switch to English"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.4"/><ellipse cx="12" cy="12" rx="4" ry="9.4"/><path d="M3 9h18M3 15h18"/></svg><span>English</span></button>
       <h2>狩猎指南</h2>
       <p style="font-size:12px;color:#afc9d3">四季松林 · 林间猎物版</p>
@@ -4323,7 +4344,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         });
         saved=slots[selectedStartDay];resumeSlot.hidden=!saved;
         const startLabel=startBtnEl.querySelector('span');
-        startLabel.textContent=saved?(restartDay===selectedStartDay?L('确认重开','Confirm reset'):L('重新开始','Start over')):L('开始狩猎','Start hunt');
+        startLabel.textContent=saved?L('重新开始','Start over'):L('开始狩猎','Start hunt');
         startBtnEl.setAttribute('aria-label',startLabel.textContent+L(' · 第 '+(selectedStartDay+1)+' 天 · ',' · Day '+(selectedStartDay+1)+' · ')+DAYS[selectedStartDay].name);
         if(saved)resumeSlot.textContent=(saved.recovered?L('备用存档 · 第 '+(saved.day+1)+' 天','Backup · Day '+(saved.day+1)):L('继续狩猎 · 第 '+(saved.day+1)+' 天','Resume · Day '+(saved.day+1)))+'   '+formatTime(saved.left)+'   ·   '+saved.dayFood+'/'+DAYS[saved.day].target;
       }
@@ -4415,7 +4436,6 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       }
       resumeSlot.onclick=()=>{
         Sound.init();
-        clearTimeout(restartTimer);restartDay=-1;
         try{restoreHunt(readSlot(selectedStartDay));}
         catch{state='title';syncOverlays();resumeSlot.textContent=L('存档读取失败，请重新开始','Could not resume. Start a new hunt.');}
       };
@@ -5537,7 +5557,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       // Keyboard controls
       window.addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase();
-        if(e.ctrlKey||e.altKey||e.metaKey||guide.open||elN('lobby').open)return;
+        if(e.ctrlKey||e.altKey||e.metaKey||huntChoice.open||guide.open||elN('lobby').open)return;
         if(state==='online'){
           if(k==='m'||k==='escape'){if(!e.repeat)toggleTactics();return;}
           if(elN('tactics').open)return;
@@ -5549,7 +5569,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         }
         if(mapDialog.open)return;
         if((k==='p'||k==='escape')&&!e.repeat){togglePause();return;}
-        if(k==='r'&&!e.repeat&&['playing','paused','lost'].includes(state)){startDay(dayIdx,false);return;}
+        if(k==='r'&&!e.repeat&&['playing','paused','lost'].includes(state)){e.preventDefault();requestHunt(dayIdx);return;}
         if(!['playing','online'].includes(state))return;
         if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
         if (k === 'w' || k === 'arrowup') keys.w = true;
@@ -5604,7 +5624,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         else if (state === 'paused') { state = 'playing'; syncOverlays(); }
       }
 
-      let selectedStartDay = 0,restartDay=-1,restartTimer;
+      let selectedStartDay = 0;
       const startBtnEl = document.getElementById('btn-start');
       const weatherArt = [
         '<circle cx="16" cy="16" r="6"/><path d="M16 2v4m0 20v4M2 16h4m20 0h4M6 6l3 3m14 14 3 3M6 26l3-3M23 9l3-3"/>',
@@ -5622,7 +5642,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       const guide = document.getElementById('guide');
       document.getElementById('guide-open').onclick=()=>guide.showModal();
       function chooseDay(i){
-        restartDay=-1;clearTimeout(restartTimer);selectedStartDay=i;bookTitle(i);reflectSlot();
+        selectedStartDay=i;bookTitle(i);reflectSlot();
         const d=DAYS[i];
         document.querySelectorAll('#title-level-picker button').forEach((b,j)=>{
           b.classList.toggle('active',i===j);
@@ -5648,14 +5668,61 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           });
         });
       });
-      startBtnEl.addEventListener('click', () => {
-        if(readSlot(selectedStartDay)&&restartDay!==selectedStartDay){
-          restartDay=selectedStartDay;reflectSlot();
-          restartTimer=setTimeout(()=>{restartDay=-1;reflectSlot();},3500);
-          return;
+      // Keep the decision tied to the record the player actually saw.
+      const huntChoice=document.getElementById('hunt-choice');
+      let pendingHunt=null;
+      function slotSnapshot(i){
+        return [readRaw(slotKey(i)),readRaw(spareKey(i)),readRaw(pauseKey)];
+      }
+      function requestHunt(i,carry=false){
+        if(net.loaded||huntChoice.open||!DAYS[i])return;
+        Sound.init();
+        const origin=state,active=origin==='playing'||origin==='paused';
+        if(origin==='playing')togglePause();
+        const snapshot=slotSnapshot(i),slot=readSlot(i);
+        if(!active&&!slot&&snapshot[0]===null&&snapshot[1]===null){
+          startDay(i,carry);return;
         }
-        clearTimeout(restartTimer);restartDay=-1;Sound.init();startDay(selectedStartDay,false);
-      });
+        pendingHunt={i,carry,origin,snapshot};
+        const blocked=active&&saveConflict;
+        const stats=active&&!blocked?{left:dayTimeLeft,dayFood}:slot;
+        elN('choice-day').textContent=L('第 '+(i+1)+' 天','Day '+(i+1))+'  ·  '+DAYS[i].name;
+        elN('choice-title').textContent=blocked?L('另一页已更改进度','Save changed in another tab'):
+          active?L('确定重玩本关吗？','Restart this day?'):
+          slot?L('本关已有存档','This day has a save'):L('存档无法读取','Unreadable save');
+        elN('choice-stats').hidden=!stats;
+        if(stats)elN('choice-stats').textContent=(stats.recovered?L('备用存档 · ','Backup · '):'')+
+          L('剩余 ','Time left ')+formatTime(stats.left)+'   ·   '+L('食物 ','Food ')+stats.dayFood+' / '+DAYS[i].target;
+        elN('choice-note').textContent=blocked?L('为保护另一页的进度，本页无法重开。','Restart is disabled to protect the other tab’s progress.'):
+          carry&&slot?L('读取存档会恢复当时的状态。带着当前生命进入会覆盖本关存档。','Resume restores the saved hunt. Carrying your lives forward replaces this save.'):
+          L('重玩会清除本关进度，其他关卡和已获得的星级会保留。','Restarting clears progress for this day. Other days and earned stars are safe.');
+        elN('choice-load').hidden=!slot||active;
+        elN('choice-load').textContent=L('继续已有存档','Resume saved hunt');
+        elN('choice-reset').hidden=blocked;
+        elN('choice-reset').textContent=carry?L('保留 '+lives+' 条命并覆盖存档','Carry over lives ('+lives+') and overwrite'):L('确认重玩','Restart this day');
+        elN('choice-cancel').textContent=L('取消','Cancel');
+        huntChoice.showModal();
+        if(!elN('choice-load').hidden)elN('choice-load').focus();
+      }
+      function resolveHunt(action){
+        const pending=pendingHunt;
+        if(!pending)return;
+        const {i,carry,origin,snapshot}=pending;
+        if(action!=='cancel'&&slotSnapshot(i).some((raw,n)=>raw!==snapshot[n])){
+          elN('choice-note').textContent=L('存档刚刚改变。请取消后重新选择。','Save changed. Cancel and choose again.');
+          elN('choice-load').hidden=elN('choice-reset').hidden=true;
+          elN('choice-cancel').focus();return;
+        }
+        pendingHunt=null;huntChoice.close();
+        if(action==='cancel'){
+          if(origin==='playing'&&!saveConflict&&!document.hidden)togglePause();
+        }else if(action==='load')restoreHunt(readSlot(i));
+        else startDay(i,carry);
+      }
+      huntChoice.oncancel=e=>{e.preventDefault();resolveHunt('cancel');};
+      for(const action of ['load','reset','cancel'])
+        document.getElementById('choice-'+action).onclick=()=>resolveHunt(action);
+      startBtnEl.addEventListener('click',()=>requestHunt(selectedStartDay));
       document.getElementById('btn-resume').addEventListener('click', () => { state = 'playing'; syncOverlays(); });
       document.getElementById('btn-pause').addEventListener('click', togglePause);
             let targetReachedToast = false;
@@ -5694,13 +5761,13 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           if (state === 'playing') togglePause();
         });
       }
-      document.getElementById('btn-restart').addEventListener('click', () => { Sound.init(); startDay(dayIdx, false); });
-      document.getElementById('btn-pause-restart').addEventListener('click', () => startDay(dayIdx, false));
+      document.getElementById('btn-restart').addEventListener('click', () => requestHunt(dayIdx));
+      document.getElementById('btn-pause-restart').addEventListener('click', () => requestHunt(dayIdx));
       const pageRefreshEl = document.getElementById('btn-page-refresh');
       if (pageRefreshEl) pageRefreshEl.addEventListener('click', () => leaveHunt(()=>window.location.reload()));
       document.getElementById('btn-pause-title').addEventListener('click', () => leaveHunt(()=>{chooseDay(dayIdx);state='title';syncOverlays();}));
-      document.getElementById('btn-next-day').addEventListener('click', () => { Sound.init(); startDay(dayIdx + 1, true); });
-      document.getElementById('btn-retry').addEventListener('click', () => { Sound.init(); startDay(state === 'won' ? 0 : dayIdx, false); });
+      document.getElementById('btn-next-day').addEventListener('click', () => requestHunt(dayIdx+1,true));
+      document.getElementById('btn-retry').addEventListener('click', () => requestHunt(state==='won'?0:dayIdx));
       document.getElementById('btn-end-title').addEventListener('click', () => { state = 'title'; syncOverlays(); });
 
       const clanPanel = document.getElementById('clan-panel');
