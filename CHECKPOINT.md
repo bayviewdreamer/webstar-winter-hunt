@@ -49,3 +49,9 @@
 
 - https://webstar-five-clans-dev.onrender.com/ 重试后 HTTP 200，首页 Git blob add1ecc2259c7b2a688c550721cfc0974c466f3e，与 7bd2736 相同，尚无本轮状态栏。开发分支 index.html 已核对为 f6441579e4985978eb69660041b0c6d2f03ec7c8。
 - 断点 3 本地验证完成。后续只需按用户确认情况部署现有免费测试服，再核对首页文件和线上单人功能。无需重复开发，勿改多人、main 或正式站。
+
+## 断点 3g · 免费测试服已发布
+
+- 已按用户确认部署 433b03c 至 webstar-five-clans-dev，Render 部署 dep-dcrv1bgm7kps73anh4j0 显示 live。首页 HTTP 200，Git blob f6441579e4985978eb69660041b0c6d2f03ec7c8 与开发分支一致。
+- Chromium 390×844 独立会话验证开始、暂停存档、刷新续玩和重开取消通过。浏览器直连代理证书不受信，改由 curl 校验证书并在每次加载时获取线上首页原文，使用页面自带的离线引擎。
+- 本次仅更新部署记录，无需重新部署。未修改多人模式、main 或正式站。
