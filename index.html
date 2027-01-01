@@ -2478,6 +2478,62 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         poseCat(c,0,0);
       }
       const centerRock={x:0,z:0,r:2.05};
+      // Keep the solo pose off the profile copied when a network cat is built.
+      const soloPoses=new WeakMap();
+      function resetCompanion(c){
+        const m=Object.create(c);
+        Object.assign(m,{beat:c.phase||0,reverse:0,bank:0,tailLag:0,tipLag:0,look:0,
+          guard:0,air:0,resting:0,burden:0,stagger:0,paw:clawPose(.42,{}),pending:null});
+        for(const l of c.legs)l.track={x:l.base+(l.hind?-.074:.034),z:l.z,arc:0,up:0};
+        soloPoses.set(c,m);
+        return m;
+      }
+      function moveCompanion(c,dx,dz,yawStep,aim,dt,draw){
+        const m=soloPoses.get(c),ease=rate=>1-Math.exp(-rate*dt);
+        const span=Math.hypot(dx,dz),moving=span>dt*.02&&span<dt*12+.001;
+        const watching=c.focus&&!c.focus.dying;
+        const look=watching?-Math.atan2(c.focus.z-c.z,c.focus.x-c.x):aim;
+        m.look+=(THREE.MathUtils.clamp(angleDelta(c.heading,look),-.6,.6)-m.look)*ease(16);
+        m.bank+=(-.039*c.turnRate-m.bank)*ease(10);
+        m.tailLag+=(-.12*c.turnRate-m.tailLag)*ease(8);
+        m.tipLag+=(m.tailLag-m.tipLag)*ease(5);
+        m.resting+=((c.task==='rest'&&c.held&&!watching?1:0)-m.resting)*ease(4);
+        m.burden+=((c.carryMesh.visible?1:0)-m.burden)*ease(9);
+        m.stagger=Math.max(0,m.stagger-dt);
+        m.guard=watching?.46:0;
+        const travel=stepPaws(m,dx,dz,dt,moving,span,yawStep);
+        c.strike=Math.max(0,c.strike-dt);
+        clawPose(.42-c.strike,m.paw);
+        if(m.pending&&c.strike<=.42-clawContact+1e-8){
+          const f=m.pending;m.pending=null;
+          const x=f.x-c.x,z=f.z-c.z,d=Math.hypot(x,z);
+          if(!f.dying&&d<2.85&&x*Math.cos(c.heading)-z*Math.sin(c.heading)>.36*d){
+            f.hp-=f.isRaider?10:6;
+            f.hurtTimer=Math.max(f.hurtTimer||0,.14);
+            updateFoxHpBar(f);
+            if(f.isBear)Sound.hitBear();else Sound.hitFox();
+            if(f.hp<=0){markEnemyDefeated(f,c.name);c.focus=null;}
+            saveDue=timeNow;
+          }
+        }
+        m.shoulderDrop=.24*m.resting+.07*m.prowl+.055*m.guard+.063*Math.sin(Math.PI*m.stagger/.28);
+        poseCat(m,travel,dt,draw);
+        c.phase=m.beat;
+        if(!draw)return;
+        const relax=m.resting;
+        const gaze=Math.sin(m.clock*1.63+c.homeAng),hit=Math.sin(Math.PI*m.stagger/.28);
+        const torso=c.mesh.userData.torso;
+        torso.position.y-=m.shoulderDrop;
+        torso.rotation.z+=.038*m.burden-.065*hit;
+        c.head.rotation.z+=.093*relax-.076*m.prowl+.067*m.burden+.08*hit;
+        c.head.rotation.y=m.look-.7*torso.rotation.y+.15*gaze*(1-m.gait)*(watching?0:1);
+        c.head.rotation.x=-.66*torso.rotation.x;
+        c.tailPivot.rotation.y+=m.tailLag-.44*relax-.22*torso.rotation.y;
+        c.tailPivot.rotation.z=-.61+.73*m.gait+.69*relax+.055*gaze+.23*m.guard;
+        c.tailPivot.userData.tip.rotation.y+=m.tipLag-.52*relax;
+        c.tailPivot.userData.tip.rotation.z=.12*Math.sin(m.clock*2.25)+.19*m.paw.reach;
+        c.carryMesh.rotation.z=.11*Math.sin(2*Math.PI*m.beat)*m.gait;
+      }
       function moveCat(c,foe,speed,dt,draw=true){
         const dx=c.targetX-c.x,dz=c.targetZ-c.z,d=Math.hypot(dx,dz);
         const rest=c.task==='rest'&&!foe,tracking=!foe&&(c.task==='patrol'||(c.task==='hunt'&&c.huntState==='out'));
@@ -2523,7 +2579,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           resolveObstacles(c,.92);
         }
         c.mesh.position.set(c.x,0,c.z);
-        poseCat(c,Math.hypot(c.x-x,c.z-z),dt,draw);
+        moveCompanion(c,c.x-x,c.z-z,c.turnRate*dt,aim,dt,draw);
       }
       const catSin=Array.from({length:13},(_,j)=>Math.sin(j*Math.PI/6));
       const catCos=Array.from({length:13},(_,j)=>Math.cos(j*Math.PI/6));
@@ -2587,7 +2643,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           if(leg.claws)leg.claws.visible=hit>.23||air>.4;
           const torso=rig.torso;
           const hx=base+reach*(hind?.16:.25)+(c.paw?torso.position.x+leg.z*torso.rotation.y:0);
-          const hy=.82+torso.position.y+(hind?.036:0)+.028*arc*c.gait+(c.paw?base*torso.rotation.z:0);
+          const hy=.82+torso.position.y+(hind?.036:0)+.028*arc*c.gait+(c.paw?base*torso.rotation.z:0)-(c.shoulderDrop||0);
           const hipZ=c.paw?leg.z+torso.position.z-base*Math.sin(torso.rotation.y):leg.z;
           const ax=px-(hind?.11:.025)+reach*(hind?.32:.12),ay=py+(hind?.207:.092)-.05*arc*c.gait;
           // Two-link bend: elbows point backward, knees forward, hocks behind the pads.
@@ -4216,6 +4272,10 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         h.bank+=(-h.turnRate*.036-h.bank)*ease(10);
         h.tailLag+=(-h.turnRate*.105-h.tailLag)*ease(7);
         h.tailTip+=(h.tailLag-h.tailTip)*ease(5);
+        return stepPaws(h,dx,dz,dt,walking,span,yawStep);
+      }
+      function stepPaws(h,dx,dz,dt,walking,span,yawStep){
+        const clamp=THREE.MathUtils.clamp,ease=rate=>1-Math.exp(-rate*dt);
         const dist=walking?span/h.scale:0,pivot=.51*Math.abs(yawStep);
         const travel=Math.hypot(dist,pivot),speed=travel/(dt||1);
         const run=THREE.MathUtils.smoothstep(speed,1.4,9.5);
@@ -4372,6 +4432,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           c.ang=c.homeAng;c.x=Math.cos(c.ang)*3.8;c.z=Math.sin(c.ang)*3.8;
           c.huntState='out';c.huntTimer=25+Math.random()*12;c.catAtkCd=0;
           c.mesh.position.set(c.x,0,c.z);c.carryMesh.visible=false;beginCatDay(c);
+          if(!net.loaded)resetCompanion(c);
         });
         if (!keepLives) { lives = 3; hp = 100; totalFood = 0; totalCaught = 0; caughtCounts = { mouse: 0, bird: 0, hare: 0 }; } else { hp = Math.min(100, hp + 40); }
 
@@ -4689,7 +4750,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
              v.hp<=0||v.campHp<=0||v.player.warmth<=0||v.dayFood<0||
              !Number.isInteger(v.route)||v.route< -2||v.route>=glades.length||
              !v.cats.every(c=>['hunt','rest','patrol'].includes(c.task)&&numeric(c,'ang huntTimer heading')&&
-               optional(c,'catAtkCd phase')&&optional(c,'huntState',mode=>['out','return','rest'].includes(mode)))||
+               optional(c,'catAtkCd phase strike')&&optional(c,'strikeSide',s=>s===1||s===-1)&&optional(c,'huntState',mode=>['out','return','rest'].includes(mode)))||
              !v.animals.every(p=>numeric(p,'angle wandTimer hopPhase')&&optional(p,'heading alert')&&optional(p,'fleeing',flag))||
              !v.bag.every(p=>optional(p,'silent',flag))||
              v.enemies.filter(f=>f.isRaider).length>1||
@@ -4740,7 +4801,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         return r;
       }
       const heroFields='x z pitch yaw invuln warmth pounceCd pounceTimer';
-      const catFields='x z heading task ang huntTimer huntState catAtkCd phase';
+      const catFields='x z heading task ang huntTimer huntState catAtkCd phase strike strikeSide';
       const preyFields='x z angle wandTimer hopPhase type fleeing heading alert';
       const foeFields='x z angle patrolAngle homeX homeZ hp enteredCamp atkCd isBear isRaider chasing atkAnim atkDidHit atkTargetPlayer hurtTimer runPhase progress';
       const saveBadge=document.getElementById('solo-save'),retrySave=document.getElementById('save-retry');
@@ -4769,11 +4830,12 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
       function storePause(){
         if(net.loaded||!['playing','paused','map'].includes(state)||!expedition)return;
         const e=expedition;
+        const alive=foxes.filter(f=>!f.dying);
         const slot={key:runKey,stamp:Date.now(),focusPrey,sniffTimer,traceIndex:preys.indexOf(trace),day:dayIdx,left:dayTimeLeft,dayFood,totalFood,dayCaught,totalCaught,hp,lives,campHp,caughtCounts,raidTimer,timeNow,attackCd,clawPending,swipeSide,
           player:props(player,heroFields),bag:player.carrying.map(p=>({type:p.type,site:glades.indexOf(p.site),silent:p.silent})),
-          cats:clanCats.map(c=>props(c,catFields)),
+          cats:clanCats.map(c=>({...props(c,catFields),attackIndex:alive.indexOf(soloPoses.get(c)?.pending)})),
           animals:preys.map(p=>({...props(p,preyFields),site:glades.indexOf(p.site)})),
-          enemies:foxes.filter(f=>!f.dying).map(f=>props(f,foeFields)),
+          enemies:alive.map(f=>props(f,foeFields)),
           quest:{...e,types:[...e.types],visited:[...e.visited].map(p=>glades.indexOf(p)),paid:[...e.paid].map(p=>glades.indexOf(p))},
           route:returning?glades.indexOf(waypoint):-2};
         saveDue=timeNow+saveInterval;
@@ -4848,6 +4910,10 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           const f=foxes[foxes.length-1];Object.assign(f,props(data,foeFields));
           f.mesh.position.set(f.x,0,f.z);updateFoxHpBar(f);
         }
+        clanCats.forEach((c,i)=>{
+          const m=resetCompanion(c),idx=v.cats[i].attackIndex;
+          if(c.strike>.42-clawContact&&c.strike<=.42&&Number.isInteger(idx)&&foxes[idx])m.pending=foxes[idx];
+        });
         sniffTimer=Math.max(0,v.sniffTimer||0);
         trace=sniffTimer>0?preys[v.traceIndex]||null:null;
         if(v.route>=-1){returning=true;waypoint=glades[v.route]||null;}
@@ -5608,6 +5674,8 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
               c.x+=Math.sin(a)*k;c.z+=Math.cos(a)*k;
               resolveObstacles(c,.92);c.mesh.position.set(c.x,0,c.z);
               c.catAtkCd=Math.max(c.catAtkCd||0,f.isBear?1.25:.75);
+              const pose=soloPoses.get(c);
+              pose.stagger=.28;pose.pending=null;c.strike=0;
             }
             if(f.atkTargetPlayer&&!safe&&player.invuln<=0&&distance(f)<=reach){
               takeHit(f);if(state!=='playing')return;
@@ -5746,16 +5814,10 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
             cc.targetZ = fightTarget.z + Math.sin(cc.homeAng)*.58;
             speed = 7.4;
             const dFox = Math.hypot(fightTarget.x - cc.x, fightTarget.z - cc.z);
-            if (dFox < 2.8 && cc.catAtkCd <= 0) {
-              cc.catAtkCd = 0.85;cc.strike=.32;cc.strikeSide=cc.strikeSide===1?-1:1;
-              const dmg = fightTarget.isRaider ? 10 : 6;
-              fightTarget.hp -= dmg;
-              updateFoxHpBar(fightTarget);
-              if (fightTarget.isBear) Sound.hitBear(); else Sound.hitFox();
-              if (fightTarget.hp <= 0) {
-                markEnemyDefeated(fightTarget, cc.name);
-                cc.focus=fightTarget=null;cc.targetX=cc.x;cc.targetZ=cc.z;
-              }
+            const facing=(fightTarget.x-cc.x)*Math.cos(cc.heading)-(fightTarget.z-cc.z)*Math.sin(cc.heading);
+            if(dFox<2.8&&cc.catAtkCd<=0&&facing>.57*dFox){
+              cc.catAtkCd=.85;cc.strike=.42;cc.strikeSide*=-1;
+              soloPoses.get(cc).pending=fightTarget;
             }
           } else if (cc.task === 'rest' && !DAYS[dayIdx].isSpring) {
             restingCount++;
