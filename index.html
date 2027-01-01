@@ -4302,13 +4302,17 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       let saved=null,runKey='',saveDue=0,saveFailed=false;
       const slotKey=i=>pauseKey+'.'+i, spareKey=i=>slotKey(i)+'.previous';
       const saveInterval=5;
-      let expectedSlot=null,saveConflict=false,lastSaved=0;
+      let expectedSlot=null,expectedBackup=null,expectedLegacy=null,saveConflict=false,lastSaved=0;
       function readRaw(key){
-        try{return localStorage.getItem(key);}catch{return null;}
+        try{return localStorage.getItem(key);}catch{return undefined;}
       }
       function attachSlot(i){
-        expectedSlot=readRaw(slotKey(i));
+        // An inaccessible slot is not proof that there was no earlier hunt.
+        [expectedSlot,expectedBackup,expectedLegacy]=slotSnapshot(i).map(raw=>raw??null);
         saveFailed=saveConflict=false;lastSaved=0;saveIssue='';
+      }
+      function slotChanged(values){
+        return values[0]!==expectedSlot||values[1]!==expectedBackup||values[2]!==expectedLegacy;
       }
       function parseSlot(key,raw=readRaw(key)){
         try{
@@ -4352,6 +4356,9 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         const startLabel=startBtnEl.querySelector('span');
         startLabel.textContent=saved?L('重新开始','Start over'):L('开始狩猎','Start hunt');
         startBtnEl.setAttribute('aria-label',startLabel.textContent+L(' · 第 '+(selectedStartDay+1)+' 天 · ',' · Day '+(selectedStartDay+1)+' · ')+DAYS[selectedStartDay].name);
+        const unreadable=!saved&&slotSnapshot(selectedStartDay).slice(0,2).some(raw=>raw!=null);
+        if(unreadable)startLabel.textContent=L('存档损坏 · 重新开始','Damaged save · Restart');
+        if(unreadable)startBtnEl.setAttribute('aria-label',startLabel.textContent+' · '+DAYS[selectedStartDay].name);
         if(saved)resumeSlot.textContent=(saved.recovered?L('备用存档 · 第 '+(saved.day+1)+' 天','Backup · Day '+(saved.day+1)):L('继续狩猎 · 第 '+(saved.day+1)+' 天','Resume · Day '+(saved.day+1)))+'   '+formatTime(saved.left)+'   ·   '+saved.dayFood+'/'+DAYS[saved.day].target;
       }
       function props(obj,fields){
@@ -4403,21 +4410,31 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         const key=slotKey(dayIdx),backup=spareKey(dayIdx);
         try{
           // Preserve a newer tab's checkpoint, including its deletion on completion.
-          const prior=localStorage.getItem(key);
-          if(prior!==expectedSlot){saveConflict=saveFailed=true;return false;}
+          const current=slotSnapshot(dayIdx),prior=current[0];
+          if(current.includes(undefined)){saveIssue='access';saveFailed=true;return false;}
+          if(saveConflict||slotChanged(current)){saveConflict=saveFailed=true;return false;}
           const raw=JSON.stringify(slot);
           if(!parseSlot(key,raw)){saveIssue='invalid';saveFailed=true;return false;}
           const old=parseSlot(key,prior);
-          // setItem is atomic. Keep the last valid record if either write fails.
-          if(old?.key===runKey&&old.day===dayIdx){
-            try{localStorage.setItem(backup,prior);}catch{}
+          // Keep the previous playable snapshot, especially when repairing a broken primary.
+          const sameRun=old?.key===runKey&&old.day===dayIdx;
+          const spare=parseSlot(backup,expectedBackup);
+          const repairing=!sameRun&&spare?.key===runKey&&spare.day===dayIdx;
+          if(sameRun){
+            try{localStorage.setItem(backup,prior);expectedBackup=prior;}catch{}
           }
           localStorage.setItem(key,raw);
           expectedSlot=raw;saveFailed=saveConflict=false;lastSaved=slot.stamp;saveIssue='';
-          if(old?.key!==runKey){
-            try{localStorage.setItem(backup,raw);}catch{localStorage.removeItem(backup);}
+          if(!sameRun&&!repairing){
+            try{localStorage.setItem(backup,raw);expectedBackup=raw;}
+            catch{
+              // Don't leave a different hunt as the fallback for this one.
+              try{localStorage.removeItem(backup);expectedBackup=null;}catch{}
+            }
           }
-          if(parseSlot(pauseKey)?.day===dayIdx)localStorage.removeItem(pauseKey);
+          if(expectedLegacy!==null){
+            try{localStorage.removeItem(pauseKey);expectedLegacy=null;}catch{}
+          }
           return true;
         }catch(err){
           saveIssue=err.name==='QuotaExceededError'?'quota':err.name==='SecurityError'?'access':'other';
@@ -4426,7 +4443,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       }
       function dropPause(){
         try{
-          if(localStorage.getItem(slotKey(dayIdx))===expectedSlot){
+          if(!saveConflict&&!slotChanged(slotSnapshot(dayIdx))){
             for(const key of [spareKey(dayIdx),pauseKey,slotKey(dayIdx)]){
               if(parseSlot(key)?.key===runKey)localStorage.removeItem(key);
             }
@@ -4475,8 +4492,12 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       window.addEventListener('storage',e=>{
         if(net.loaded||!(e.key===null||e.key.startsWith(pauseKey)))return;
         if(state==='title'){reflectSlot();return;}
-        if(!['playing','paused','map'].includes(state)||readRaw(slotKey(dayIdx))===expectedSlot)return;
-        saveConflict=saveFailed=true;
+        if(!['playing','paused','map'].includes(state))return;
+        const current=slotSnapshot(dayIdx);
+        if(current.includes(undefined)){saveIssue='access';saveFailed=true;}
+        else if(slotChanged(current))saveConflict=saveFailed=true;
+        else return;
+        showSaveStatus();
         if(state==='playing')togglePause();
         if(state==='paused')syncPausePicker();
         if(state==='map')previousMapState='paused';
@@ -5696,6 +5717,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           leaveHunt(()=>{
             const previous=readSlot(targetDay);
             if(previous)restoreHunt(previous);
+            else if(slotSnapshot(targetDay).slice(0,2).some(raw=>raw!=null))requestHunt(targetDay,false);
             else startDay(targetDay,false);
           });
         });
@@ -5704,15 +5726,16 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       const huntChoice=document.getElementById('hunt-choice');
       let pendingHunt=null;
       function slotSnapshot(i){
-        return [readRaw(slotKey(i)),readRaw(spareKey(i)),readRaw(pauseKey)];
+        const legacy=readRaw(pauseKey);
+        return [readRaw(slotKey(i)),readRaw(spareKey(i)),legacy===undefined||parseSlot(pauseKey,legacy)?.day===i?legacy:null];
       }
       function requestHunt(i,carry=false){
         if(net.loaded||huntChoice.open||!DAYS[i])return;
         Sound.init();
-        const origin=state,active=origin==='playing'||origin==='paused';
+        const origin=state,active=i===dayIdx&&(origin==='playing'||origin==='paused');
         if(origin==='playing')togglePause();
         const snapshot=slotSnapshot(i),slot=readSlot(i);
-        if(!active&&!slot&&snapshot[0]===null&&snapshot[1]===null){
+        if(!active&&!slot&&snapshot[0]==null&&snapshot[1]==null){
           startDay(i,carry);return;
         }
         pendingHunt={i,carry,origin,snapshot};
