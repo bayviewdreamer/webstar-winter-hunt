@@ -1284,12 +1284,14 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
 #pause-save-row{margin:-4px auto 10px;font-size:12px;line-height:1.5;text-align:center}
 #save-retry{margin-left:6px;border:1px solid #efca8e80;background:#473725;color:#ffe2ad;padding:5px 10px;border-radius:9px;cursor:pointer}
 @media(min-aspect-ratio:6/5){
-  body.trail-view #toast{top:auto;bottom:max(12px,env(safe-area-inset-bottom));left:43%;max-width:39vw}
+  body.trail-view #toast{top:auto;bottom:max(12px,env(safe-area-inset-bottom));left:var(--follow-mid,40%);max-width:var(--follow-space,32vw);overflow-wrap:anywhere}
 }
 body.trail-view #reticle,body.trail-view #fp-swipe-paw,body.trail-view #slash-fx{display:none!important}
 #solo-view{display:block;margin:0 auto 9px;border-radius:14px;padding:6px 15px;border:1px solid #aaccd759;background:#1a3147;color:#d6ebfa;cursor:pointer;font-family:inherit;font-size:13px;line-height:1.45;font-weight:600}
 #solo-view[aria-pressed=true]{background:#163936;color:#bdf7e9;border-color:#7acabc77}
 #solo-view:hover{border-color:#ffd094}
+#guard-tip{text-align:center;color:#c3dbdd;font-size:12px;margin:-2px 0 10px}
+body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec078}
 @media (pointer:fine){#solo-view:after{content:'  ·  V';color:#ffd094}}
 #solo-resume:hover{background:#204b51}
 #title-level-picker .has-save time{color:#98efdb}
@@ -1604,6 +1606,7 @@ body.trail-view #reticle,body.trail-view #fp-swipe-paw,body.trail-view #slash-fx
         <h2>已暂停</h2>
         <p class="desc" id="pause-desc">微风轻拂，Webstar 正伏在花草间竖起耳朵警戒着四周。</p><div id="pause-goal"></div>
         <button type="button" id="solo-view" aria-keyshortcuts="V"></button>
+        <div id="guard-tip"></div>
         <div id="pause-save-row"><span id="pause-save" role="status"></span><button id="save-retry" type="button" hidden></button></div>
         <div class="secondary-row"><button class="primary-btn" style="flex:1" id="btn-resume">继续狩猎</button>
           <button type="button" class="secondary-btn" style="flex:.65" id="pause-map">查看地图</button></div>
@@ -2562,12 +2565,14 @@ body.trail-view #reticle,body.trail-view #fp-swipe-paw,body.trail-view #slash-fx
           const arc=Math.sin(swing*Math.PI);
           const reach=(swing>0?-half*Math.cos(swing*Math.PI):half-u*c.stepLength)*c.gait;
           const hit=!hind&&side===c.strikeSide?slash:0;
-          const px=base+reach+(hind?-.074:.034)+hit*.38,py=.077+arc*arc*(.115+.074*run)*c.gait+hit*.46;
+          const air=c.air||0,guard=c.guard||0;
+          const px=base+reach*(1-air)+(hind?-.074:.034)+hit*.38+(hind?-.41:.52)*air+(hind?-.08:.14)*guard;
+          const py=.077+arc*arc*(.115+.074*run)*c.gait+hit*.46+air*(hind?.31:.23);
           // Bring the hind foot just outside the forefoot during the passing phase.
-          const lane=leg.z+(hind?side*Math.max(0,reach)*.246:0);
+          const lane=leg.z+(hind?side*Math.max(0,reach)*.246:0)+side*(guard*.125+air*.075+(c.body?hit*.24:0));
           foot.position.set(px,py,lane);
           foot.rotation.z=-.19*arc*c.gait+hit*.25;
-          if(leg.claws)leg.claws.visible=hit>.23;
+          if(leg.claws)leg.claws.visible=hit>.23||air>.4;
           const hx=base+reach*(hind?.16:.25),hy=.82+bob+(hind?.036:0)+.028*arc*c.gait;
           const ax=px-(hind?.11:.025)+reach*(hind?.32:.12),ay=py+(hind?.207:.092)-.05*arc*c.gait;
           // Two-link bend: elbows point backward, knees forward, hocks behind the pads.
@@ -4012,21 +4017,53 @@ body.trail-view #reticle,body.trail-view #fp-swipe-paw,body.trail-view #slash-fx
           earTufts:true,thickLegs:true,darkNose:true,homeAng:0,task:'patrol',x:0,z:0};
         const model=buildDetailedClanCat(h);
         Object.assign(h,model,{mesh:model.g});
+        // Separate the moving skeleton from its contact shadows.
+        h.body=new THREE.Group();
+        h.shadow=h.mesh.children[h.mesh.children.length-1];
+        h.body.add(h.mesh.userData.torso,...h.legs.flatMap(l=>[l.foot,l.skin]));
+        h.mesh.add(h.body);
+        h.sweep=new THREE.Group();
+        h.streak=new THREE.MeshBasicMaterial({color:0xffedaf,side:THREE.DoubleSide,transparent:true,depthWrite:false});
+        for(let line=-1;line<=1;line++){
+          const points=[],faces=[];
+          for(let i=0;i<=16;i++){
+            const t=i/16,a=1.48*t-.43,width=.021*Math.sin(t*Math.PI);
+            const x=.62+.95*Math.cos(a)+line*.045,y=.79+.32*t+line*.102,z=1.14*Math.sin(a);
+            points.push(x,y-width,z,x,y+width,z);
+            const k=i*2;
+            if(i)faces.push(k-2,k-1,k,k,k-1,k+1);
+          }
+          const ribbon=new THREE.BufferGeometry();
+          ribbon.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+          ribbon.setIndex(faces);h.sweep.add(new THREE.Mesh(ribbon,h.streak));
+        }
+        h.sweep.visible=false;h.mesh.add(h.sweep);
         scene.add(h.mesh);
         return h;
+      }
+      function fitFollowToast(){
+        if(!document.body.classList.contains('trail-view'))return;
+        const start=document.getElementById('joystick-zone').getBoundingClientRect().right;
+        const end=document.querySelector('.controls .actions').getBoundingClientRect().left;
+        const style=document.getElementById('toast').style;
+        style.setProperty('--follow-mid',((start+end)/2)+'px');
+        style.setProperty('--follow-space',Math.max(120,end-start-26)+'px');
       }
       function syncView(){
         const active=followView&&!net.loaded&&state==='playing';
         document.body.classList.toggle('trail-view',active);
+        if(active)fitFollowToast();
         if(hero)hero.mesh.visible=active;
         viewButton.textContent=followView?L('视角：背后跟随','View: Follow'):L('视角：第一人称','View: First person');
         viewButton.setAttribute('aria-pressed',String(followView));
         viewButton.title=L('切换视角（V）','Switch camera (V)');
+        document.getElementById('guard-tip').textContent=L('面向敌人按住潜伏（Shift），正面伤害减半并保住猎物。','Face an enemy and hold Sneak (Shift) to halve damage and keep your prey.');
       }
       function resetView(){
         if(net.loaded)return;
         if(followView){
           if(!hero)hero=makeLeader();
+          hero.air=hero.guard=hero.brace=hero.land=0;
           beginCatDay(hero);
           hero.heading=player.yaw+Math.PI/2-.39;
           hero.x=player.x;hero.z=player.z;
@@ -4055,8 +4092,17 @@ body.trail-view #reticle,body.trail-view #fp-swipe-paw,body.trail-view #slash-fx
         const forward=player.yaw+Math.PI/2;
         const moving=distance>.02*dt&&dt>0;
         const attacking=attackCd>.08||player.pounceTimer>0;
+        const ready=player.crouch&&!attacking;
+        h.guard+=((ready?1:0)-h.guard)*ease(21);
+        if(h.air>0&&player.pounceTimer<=0)h.land=.16;
+        h.land=Math.max(0,h.land-dt);
+        h.brace=Math.max(0,h.brace-dt);
+        const t=THREE.MathUtils.clamp(1-player.pounceTimer/.28,0,1);
+        h.air=4*t*(1-t);
+        h.strike=THREE.MathUtils.clamp(attackCd-.10,0,.32)+dt;
+        h.strikeSide=swipeSide?1:-1;
         const idle=!moving&&!attacking&&!player.crouch;
-        const target=moving&&!attacking?Math.atan2(-dz,dx):forward-(idle?.39:0);
+        const target=moving&&!attacking&&!ready?Math.atan2(-dz,dx):forward-(idle?.39:0);
         const turn=angleDelta(h.heading,target);
         h.turnRate=THREE.MathUtils.clamp(turn*4,-2,2);
         h.heading+=turn*ease(attacking?29:14);
@@ -4065,12 +4111,29 @@ body.trail-view #reticle,body.trail-view #fp-swipe-paw,body.trail-view #slash-fx
         h.viewPitch+=(player.pitch-h.viewPitch)*ease(19);
         poseCat(h,Math.min(distance,dt*7.1),dt,draw);
         if(!draw)return;
+        const hit=Math.sin(Math.PI*h.strike/.32),flinch=Math.sin(h.brace*Math.PI/.32);
+        const dip=Math.sin(h.land*Math.PI/.16);
+        // Compress on landing. Pitch about the shoulders, not the camera.
+        h.body.position.y=.76*h.air;
+        h.body.rotation.z=.31*(1-2*t)*h.air-.065*flinch;
+        h.body.rotation.y=-hit*h.strikeSide*.51;
+        h.body.scale.y=1-.23*h.guard-.12*dip-.14*flinch;
         h.mesh.position.set(h.x,0,h.z);
+        h.shadow.material.opacity=1-.74*h.air;
+        h.shadow.scale.setScalar(1-.26*h.air);
+        h.sweep.visible=hit>.05;
+        h.sweep.scale.z=h.strikeSide;
+        h.sweep.position.y=h.body.position.y;
+        h.sweep.rotation.y=(.16-h.strike)*5*h.strikeSide;
+        h.streak.opacity=hit*.87;
+        h.head.rotation.z-=.12*h.guard+.12*flinch;
         h.mesh.rotation.y=h.heading;
         h.head.rotation.y+=THREE.MathUtils.clamp(angleDelta(h.heading,forward),-.47,.47)*.81;
         h.tailPivot.rotation.y+=-.47+.28*h.gait+.15*Math.sin(h.clock*2.5);
         h.tailPivot.rotation.z=-.115+.22*h.gait+.10*Math.sin(h.clock*2);
         h.tailPivot.userData.tip.rotation.y-=.4;
+        h.tailPivot.rotation.z+=.16*h.guard-.14*h.air;
+        h.tailPivot.rotation.y-=.34*h.guard;
         const yaw=h.viewYaw,portrait=camera.aspect<.8;
         const elevation=THREE.MathUtils.clamp(.571-.64*h.viewPitch,.12,1.12);
         const side=Math.cos(h.heading-yaw);
@@ -5230,7 +5293,12 @@ body.trail-view #reticle,body.trail-view #fp-swipe-paw,body.trail-view #slash-fx
         f.mesh.position.set(f.x,0,f.z);
       }
       function takeHit(f){
-        hp=Math.max(0,hp-(f.isBear?32:24));lives=Math.ceil(hp/34);
+        const d=Math.hypot(player.x-f.x,player.z-f.z);
+        const facing=(player.x-f.x)*Math.sin(player.yaw)+(player.z-f.z)*Math.cos(player.yaw);
+        const guarded=player.crouch&&player.pounceTimer<=0&&attackCd<=.08&&facing>=.5*d;
+        const damage=(f.isBear?32:24)*(guarded?.5:1);
+        if(hero&&followView)hero.brace=.32;
+        hp=Math.max(0,hp-damage);lives=Math.ceil(hp/34);
         player.invuln=1.85;
         for(const other of foxes)if(other!==f&&!other.dying)other.atkCd=Math.max(other.atkCd||0,1.35);
         const slash=document.getElementById('enemy-slash-fx');
@@ -5238,12 +5306,12 @@ body.trail-view #reticle,body.trail-view #fp-swipe-paw,body.trail-view #slash-fx
         setTimeout(()=>slash.classList.remove('show'),f.isBear?240:180);
         const name=f.isBear?'棕熊':'红狐';
         saveDue=timeNow;
-        const dropped=player.carrying.pop();
+        const dropped=guarded?null:player.carrying.pop();
         if(dropped)spawnPrey(dropped.type,dropped.site);
-        showToast(()=>EN?((f.isBear?'Brown bear':'Red fox')+' hit you! −'+(f.isBear?32:24)+' HP'+(dropped?' · Dropped a '+PREY_TYPES[dropped.type].label:'')):(name+'击中你，生命 −'+(f.isBear?32:24)+(dropped?'，掉落了'+PREY_TYPES[dropped.type].label:'')),'bad',1.6);
-        const d=Math.hypot(player.x-f.x,player.z-f.z);
+        if(guarded)showToast(()=>L('正面防御 · 生命 −'+damage,'Guarded · −'+damage+' HP'),'good',1.35);
+        else showToast(()=>EN?((f.isBear?'Brown bear':'Red fox')+' hit you! −'+damage+' HP'+(dropped?' · Dropped a '+PREY_TYPES[dropped.type].label:'')):(name+'击中你，生命 −'+damage+(dropped?'，掉落了'+PREY_TYPES[dropped.type].label:'')),'bad',1.6);
         const ang=d>.001?Math.atan2(player.x-f.x,player.z-f.z):f.angle;
-        const kb=f.isBear?2.8:2.2;
+        const kb=guarded?.52:(f.isBear?2.8:2.2);
         player.x+=Math.sin(ang)*kb;player.z+=Math.cos(ang)*kb;
         resolveObstacles(player,.72);camera.position.x=player.x;camera.position.z=player.z;
         if(hp<=0)endGame(false,f.isBear?'bear':'fox');else Sound.hurt();
@@ -6002,6 +6070,7 @@ body.trail-view #reticle,body.trail-view #fp-swipe-paw,body.trail-view #slash-fx
         camera.aspect = w / Math.max(1,h);
         camera.updateProjectionMatrix();
         renderer.setSize(w, h, false);
+        fitFollowToast();
         renderer.domElement.style.width = w + 'px';
         renderer.domElement.style.height = h + 'px';
         window.scrollTo(0, 0);
