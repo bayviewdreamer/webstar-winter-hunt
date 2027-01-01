@@ -4060,7 +4060,81 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         }
         for(const geo of geos)geo.dispose();
       }
+      // Award the catch once, then finish the reaction on the detached rig.
+      // These short-lived poses never enter collision, radar, or a saved game.
+      const catchPoses=[];
+      function beginCatch(p){
+        const mesh=p.mesh,{critter:r,ring}=mesh.userData;
+        const coat=wildlifeMat.clone();
+        coat.transparent=true;coat.depthWrite=true;
+        r.model.traverse(node=>{if(node.isMesh)node.material=coat;});
+        mesh.visible=ring.visible=true;ring.material.color.setHex(0xffde94);
+        ring.material.opacity=.8;
+        const side=p.jink||1;
+        mesh.position.set(p.x,0,p.z);
+        catchPoses.push({p,coat,side,age:0,base:r.body.position.y,yaw:mesh.rotation.y,
+          duration:p.type==='bird'?.39:p.type==='hare'?.33:.27});
+        if(trace===p)trace=null;
+      }
+      function finishCatch(i){
+        const pose=catchPoses[i];
+        pose.coat.dispose();removeModel(pose.p.mesh);catchPoses.splice(i,1);
+      }
+      function playCatches(dt){
+        const S=THREE.MathUtils.smoothstep;
+        for(let i=catchPoses.length-1;i>=0;i--){
+          const pose=catchPoses[i],{p,coat,side,base,yaw,duration}=pose;
+          const t=(pose.age+=dt)/duration;
+          if(t>=1){finishCatch(i);continue;}
+          const mesh=p.mesh,{critter:r,ring,shadow}=mesh.userData;
+          const arc=Math.sin(Math.PI*t),fold=S(t,0,.62),fade=S(t,.49,1);
+          const slide=S(t,0,.64)*(p.type==='mouse'?.29:.17);
+          mesh.position.x=p.x+Math.sin(yaw)*slide;
+          mesh.position.z=p.z+Math.cos(yaw)*slide;
+          mesh.rotation.y=yaw+side*(p.type==='mouse'?.92:.29)*fold;
+          r.body.rotation.x*=Math.exp(-dt*15);
+          if(p.type==='hare'){
+            r.body.position.y=base*(1-fold)+.118*arc;
+            r.body.rotation.z=-.2*fold+.14*arc;
+            r.head.rotation.z=-.17*fold;
+            for(const s of [-1,1]){
+              r['ear'+s].rotation.z=.42+.91*fold;
+              r['thigh'+s].rotation.z=.64*fold;
+              r['heel'+s].rotation.z=-.77*fold;
+              r['fore'+s].rotation.z=-.55*fold;
+              r['paw'+s].rotation.z=.38*fold;
+            }
+          }else if(p.type==='bird'){
+            const spread=(1-S(t,.21,.85))*(base>.27?1:S(t,0,.19));
+            r.body.position.y=base*(1-S(t,0,.92))+.24*arc;
+            r.body.rotation.z=-.13*arc;
+            r.head.rotation.z=.18*arc;
+            for(const s of [-1,1]){
+              const wing=r['wing'+s];
+              wing.visible=spread>.02;wing.scale.z=Math.max(.016,spread);
+              wing.rotation.x=-s*(.34+.94*Math.sin(11*t))*spread;
+              r['fold'+s].scale.set(1-.47*spread,1-.69*spread,1-.37*spread);
+              r['leg'+s].rotation.z=-.85*spread;
+            }
+          }else{
+            r.body.position.y=.012+.043*arc;
+            r.tail.rotation.y=side*(1.48*fold+.28*Math.sin(10*t));
+            r.tail.rotation.z=.18*arc;
+            r.head.rotation.y=-side*.41*arc;r.head.rotation.z=.21*arc;
+            for(const s of [-1,1]){
+              r['ear'+s].rotation.z=.92*fold;
+              r['fore'+s].rotation.z=.38*fold;
+            }
+          }
+          coat.opacity=1-fade;
+          coat.emissive.setRGB(.014+.45*fade,.014+.23*fade,.014+.045*fade);
+          shadow.material.opacity=(1-fade)*Math.max(.2,1-r.body.position.y*.56);
+          ring.scale.setScalar(.64+1.1*S(t,0,.92));
+          ring.material.opacity=.76*(1-t);
+        }
+      }
       function clearEntities() {
+        while(catchPoses.length)finishCatch(catchPoses.length-1);
         preys.forEach((p) => removeModel(p.mesh));
         foxes.forEach((f) => removeModel(f.mesh));
         preys = [];
@@ -4575,6 +4649,11 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         h.tailPivot.rotation.y-=torso.rotation.y*.9;
         h.tailPivot.userData.tip.rotation.z=.115*Math.sin(h.clock*2.35-.72)-.2*h.paw.load+.23*h.paw.reach;
         h.head.rotation.z+=.045*h.reverse-.65*torso.rotation.z;
+        if(catchPoses.length){
+          const pose=catchPoses[catchPoses.length-1],q=Math.sin(Math.PI*pose.age/pose.duration);
+          h.head.rotation.z-=.29*q;
+          h.body.scale.y-=.07*q*(1-h.air);
+        }
         h.tailPivot.rotation.y+=-.47+.28*h.gait+.15*Math.sin(h.clock*2.5)+h.tailLag-.29*h.reverse;
         h.tailPivot.rotation.z=-.115+.22*h.gait+.10*Math.sin(h.clock*2);
         h.tailPivot.userData.tip.rotation.y+=h.tailTip-.4;
@@ -6231,6 +6310,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           if (player.warmth <= 0) { endGame(false, 'cold'); return; }
         }
 
+        playCatches(dt);
         // Prey AI & Catching
         let closestPrey = null, closestDist = 9999;
         const noiseMult = player.crouch ? 0.34 : (isRunning ? 1.28 : 1.0);
@@ -6254,7 +6334,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
             const area=p.site;
             const fullHint =()=>addsBonus?siteName(area)+L(' · 带回营地领取奖励',' · Return for bonus'):EN?(player.carrying.length>=MAX_CARRY?'Full! Return to camp.':'Room for '+(MAX_CARRY-player.carrying.length)+' more.'):(player.carrying.length >= MAX_CARRY ? `已抓满，快回${DAYS[dayIdx].isSpring ? '营地' : '篝火'}！` : `还可再抓 ${MAX_CARRY - player.carrying.length} 只`);
             showToast(()=>EN?('Caught a '+spec.label+' (+'+spec.food+')! '+fullHint()):(`扑到了${spec.label}(+${spec.food})！${fullHint()}`),'good',1.6);
-            removeModel(p.mesh);
+            beginCatch(p);
             preys.splice(i, 1);saveDue=timeNow;
             continue;
           }
