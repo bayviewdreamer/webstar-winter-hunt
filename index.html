@@ -1278,6 +1278,11 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
  #challenge{font-size:11px;padding:0 0 5px}
 }
 #solo-resume:not([hidden]){display:block;width:100%;border:1px solid #7acabc66;background:#173237;color:#bdf7e9;padding:9px 6px;font:600 13px/1.3 system-ui;border-radius:10px;cursor:pointer;margin:0 0 8px}
+#solo-save{font-size:10px;line-height:1.2;letter-spacing:0;font-weight:600;margin-left:6px;white-space:nowrap}
+#solo-save,#pause-save{color:#a9e4cc}
+#solo-save.warn,#pause-save.warn{color:#ffd094}
+#pause-save-row{margin:-4px auto 10px;font-size:12px;line-height:1.5;text-align:center}
+#save-retry{margin-left:6px;border:1px solid #efca8e80;background:#473725;color:#ffe2ad;padding:5px 10px;border-radius:9px;cursor:pointer}
 #solo-resume:hover{background:#204b51}
 #title-level-picker .has-save time{color:#98efdb}
 #title-level-picker .has-save time::before{content:'';display:inline-block;width:2px;height:.75em;padding-right:2px;border-inline:2px solid currentColor;vertical-align:-.01em;margin-right:4px}
@@ -1444,7 +1449,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           <img class="leader-avatar" data-webstar alt="族长 Webstar" />
           <div>
             <div class="chip-label" id="hud-day">第 1 天 · 春回大地</div>
-            <div class="chip-value" id="hud-time">03:15</div>
+            <div class="chip-value"><span id="hud-time">03:15</span><span id="solo-save" hidden></span></div>
           </div>
         </div>
         <div class="inst">
@@ -1590,6 +1595,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         <div class="eyebrow">PAUSED</div>
         <h2>已暂停</h2>
         <p class="desc" id="pause-desc">微风轻拂，Webstar 正伏在花草间竖起耳朵警戒着四周。</p><div id="pause-goal"></div>
+        <div id="pause-save-row"><span id="pause-save" role="status"></span><button id="save-retry" type="button" hidden></button></div>
         <div class="secondary-row"><button class="primary-btn" style="flex:1" id="btn-resume">继续狩猎</button>
           <button type="button" class="secondary-btn" style="flex:.65" id="pause-map">查看地图</button></div>
         <div class="level-label">直接切换关卡</div>
@@ -4302,7 +4308,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       }
       function attachSlot(i){
         expectedSlot=readRaw(slotKey(i));
-        saveFailed=saveConflict=false;lastSaved=0;
+        saveFailed=saveConflict=false;lastSaved=0;saveIssue='';
       }
       function parseSlot(key,raw=readRaw(key)){
         try{
@@ -4360,6 +4366,29 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       const catFields='x z heading task ang huntTimer huntState catAtkCd phase';
       const preyFields='x z angle wandTimer hopPhase type fleeing heading alert';
       const foeFields='x z angle patrolAngle homeX homeZ hp enteredCamp atkCd isBear isRaider chasing atkAnim atkDidHit atkTargetPlayer hurtTimer runPhase progress';
+      const saveBadge=document.getElementById('solo-save'),retrySave=document.getElementById('save-retry');
+      let saveIssue='';
+      function showSaveStatus(){
+        if(net.loaded)return;
+        const paused=document.getElementById('pause-save');
+        const when=lastSaved?new Date(lastSaved).toTimeString().slice(0,8):'';
+        const label=saveConflict?L('存档冲突','Conflict'):saveFailed?L('未保存','Unsaved'):
+          saveIssue==='backup'?L('备用档','Backup'):lastSaved?L('已保存','Saved'):L('已读档','Loaded');
+        saveBadge.hidden=false;
+        saveBadge.textContent=label;
+        saveBadge.title=when?L('上次保存 ','Last saved ')+when:label;
+        for(const el of [saveBadge,paused])el.classList.toggle('warn',saveFailed);
+        retrySave.hidden=!saveFailed||saveConflict;
+        retrySave.textContent=L('重试保存','Retry save');
+        const details=saveConflict?L('另一页已更改存档，本页已停止保存','Save changed in another tab. Saving stopped here.'):
+          saveIssue==='quota'?L('存储空间不足，请腾出空间后重试','Storage full. Free up space and retry.'):
+          saveIssue==='access'?L('浏览器限制了本地存储，请保持此页打开','Storage blocked. Keep this tab open.'):
+          saveFailed?L('保存失败，请勿刷新','Save failed. Keep this tab open.'):
+          saveIssue==='backup'?L('已从备用存档恢复','Restored from backup'):
+          when?L('已保存到本机','Saved on this device'):L('已读取本机存档','Local save loaded');
+        paused.textContent=details+(when?' · '+(saveFailed?L('上次保存 ','Last saved '):'')+when:'');
+      }
+      retrySave.onclick=()=>{if(state==='paused'&&!saveConflict)storePause();};
       function storePause(){
         if(net.loaded||!['playing','paused','map'].includes(state)||!expedition)return;
         const e=expedition;
@@ -4377,20 +4406,23 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           const prior=localStorage.getItem(key);
           if(prior!==expectedSlot){saveConflict=saveFailed=true;return false;}
           const raw=JSON.stringify(slot);
-          if(!parseSlot(key,raw)){saveFailed=true;return false;}
+          if(!parseSlot(key,raw)){saveIssue='invalid';saveFailed=true;return false;}
           const old=parseSlot(key,prior);
           // setItem is atomic. Keep the last valid record if either write fails.
           if(old?.key===runKey&&old.day===dayIdx){
             try{localStorage.setItem(backup,prior);}catch{}
           }
           localStorage.setItem(key,raw);
-          expectedSlot=raw;saveFailed=saveConflict=false;lastSaved=slot.stamp;
+          expectedSlot=raw;saveFailed=saveConflict=false;lastSaved=slot.stamp;saveIssue='';
           if(old?.key!==runKey){
             try{localStorage.setItem(backup,raw);}catch{localStorage.removeItem(backup);}
           }
           if(parseSlot(pauseKey)?.day===dayIdx)localStorage.removeItem(pauseKey);
           return true;
-        }catch{saveFailed=true;return false;}
+        }catch(err){
+          saveIssue=err.name==='QuotaExceededError'?'quota':err.name==='SecurityError'?'access':'other';
+          saveFailed=true;return false;
+        }finally{showSaveStatus();}
       }
       function dropPause(){
         try{
@@ -4406,7 +4438,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         if(!v||net.loaded){reflectSlot();return;}
         startDay(v.day,false,true);runKey=v.key;
         ({dayFood,totalFood,dayCaught,totalCaught,hp,lives,campHp,caughtCounts,raidTimer,timeNow,attackCd}=v);
-        saveDue=timeNow+saveInterval;lastSaved=v.stamp||0;focusPrey=preyKeys.includes(v.focusPrey)?v.focusPrey:'';
+        saveDue=timeNow+saveInterval;lastSaved=Number.isFinite(v.stamp)&&v.stamp>0&&v.stamp<=8.64e15?v.stamp:0;saveIssue=v.recovered?'backup':'';showSaveStatus();focusPrey=preyKeys.includes(v.focusPrey)?v.focusPrey:'';
         dayTimeLeft=v.left;targetReachedToast=dayFood>=DAYS[dayIdx].target;
         Object.assign(player,props(v.player,heroFields));player.invuln=Math.max(player.invuln,.85);
         camera.position.set(player.x,1.47,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
@@ -5600,8 +5632,8 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           b.classList.toggle('active', Number(b.dataset.day) === dayIdx);
           b.setAttribute('aria-pressed',String(Number(b.dataset.day)===dayIdx));
         });
-        const msg=saveConflict?L('另一页已更新存档，本页停止写入','Another tab updated this save. Saving paused.'):saveFailed?L('无法存档，请勿刷新','Cannot save. Keep this tab open.'):L('已在此浏览器存档','Saved in this browser');
-        document.getElementById('pause-goal').textContent=journalText()+'\n'+msg;
+        document.getElementById('pause-goal').textContent=journalText();
+        showSaveStatus();
         const pd = document.getElementById('pause-desc');
         if (pd && DAYS[dayIdx]) {
           const cfg = DAYS[dayIdx];
@@ -6286,7 +6318,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         if(clanPanel.classList.contains('show'))renderClanPanel();
         if(state==='paused')syncPausePicker();
         if(state==='map')drawAtlas();
-        if(state==='playing'){updateHUD();drawRadar();updateGuidance();if(trace)scentCue(trace);}
+        if(state==='playing'){showSaveStatus();updateHUD();drawRadar();updateGuidance();if(trace)scentCue(trace);}
         if(state==='day_clear')renderDayClear(DAYS[dayIdx]);
         if(state==='won'||state==='lost')renderEnding(state==='won',lastEnding);
         if(net.room){
