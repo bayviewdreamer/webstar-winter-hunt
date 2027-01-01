@@ -4320,12 +4320,25 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           if(!v||!Number.isInteger(v.day)||!DAYS[v.day]||typeof v.key!=='string'||!v.key||!Number.isFinite(v.left)||!(v.left>0&&v.left<=DAYS[v.day].duration))return null;
           const validPoint=p=>Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<150&&Math.abs(p.z)<150;
           const numeric=(p,keys)=>keys.split(' ').every(k=>Number.isFinite(p[k]));
-          if(!numeric(v,'totalFood dayCaught totalCaught lives raidTimer attackCd')||
-             !numeric(v.caughtCounts,'mouse bird hare')||!numeric(v.quest,'birds haul hares silent trips progress')||
+          // Missing optional fields are allowed in older saves. Reject malformed
+          // values before they enter movement, cooldown or attack calculations.
+          const optional=(obj,keys,valid=Number.isFinite)=>keys.split(' ').every(k=>obj[k]===undefined||valid(obj[k]));
+          const flag=value=>typeof value==='boolean';
+          const counts=(obj,keys)=>keys.split(' ').every(k=>Number.isSafeInteger(obj[k])&&obj[k]>=0);
+          if(!counts(v,'dayFood totalFood dayCaught totalCaught lives')||v.lives<1||v.lives>3||
+             !counts(v.caughtCounts,'mouse bird hare')||!counts(v.quest,'birds haul hares silent trips progress')||
+             !numeric(v,'raidTimer attackCd')||!optional(v,'sniffTimer')||v.timeNow<0||
+             !optional(v.player,'invuln pounceCd pounceTimer')||!optional(v.quest,'stealth',flag)||
+             v.hp>100||v.campHp>100||v.player.warmth>100||
              v.hp<=0||v.campHp<=0||v.player.warmth<=0||v.dayFood<0||
              !Number.isInteger(v.route)||v.route< -2||v.route>=glades.length||
-             !v.cats.every(c=>['hunt','rest','patrol'].includes(c.task)&&numeric(c,'ang huntTimer heading'))||
-             !v.animals.every(p=>numeric(p,'angle wandTimer hopPhase'))||
+             !v.cats.every(c=>['hunt','rest','patrol'].includes(c.task)&&numeric(c,'ang huntTimer heading')&&
+               optional(c,'catAtkCd phase')&&optional(c,'huntState',mode=>['out','return','rest'].includes(mode)))||
+             !v.animals.every(p=>numeric(p,'angle wandTimer hopPhase')&&optional(p,'heading alert')&&optional(p,'fleeing',flag))||
+             !v.bag.every(p=>optional(p,'silent',flag))||
+             v.enemies.filter(f=>f.isRaider).length>1||
+             !v.enemies.every(f=>optional(f,'patrolAngle atkCd atkAnim hurtTimer runPhase progress')&&
+               optional(f,'enteredCamp isBear isRaider chasing atkDidHit atkTargetPlayer',flag))||
              !v.enemies.every(f=>numeric(f,'hp angle homeX homeZ')&&f.hp>0&&(!f.isRaider||DAYS[v.day].allowRaid)))return null;
           const validType=k=>['hare','bird','mouse'].includes(k);
           const validSite=i=>Number.isInteger(i)&&!!glades[i];
@@ -4355,10 +4368,11 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         saved=slots[selectedStartDay];resumeSlot.hidden=!saved;
         const startLabel=startBtnEl.querySelector('span');
         startLabel.textContent=saved?L('重新开始','Start over'):L('开始狩猎','Start hunt');
-        startBtnEl.setAttribute('aria-label',startLabel.textContent+L(' · 第 '+(selectedStartDay+1)+' 天 · ',' · Day '+(selectedStartDay+1)+' · ')+DAYS[selectedStartDay].name);
-        const unreadable=!saved&&slotSnapshot(selectedStartDay).slice(0,2).some(raw=>raw!=null);
+        const snapshot=slotSnapshot(selectedStartDay);
+        const unreadable=!saved&&!snapshot.includes(undefined)&&snapshot.slice(0,2).some(raw=>raw!==null);
         if(unreadable)startLabel.textContent=L('存档损坏 · 重新开始','Damaged save · Restart');
-        if(unreadable)startBtnEl.setAttribute('aria-label',startLabel.textContent+' · '+DAYS[selectedStartDay].name);
+        if(!saved&&snapshot.includes(undefined))startLabel.textContent=L('无法读档 · 暂时游玩','Storage unavailable · Play now');
+        startBtnEl.setAttribute('aria-label',startLabel.textContent+L(' · 第 '+(selectedStartDay+1)+' 天 · ',' · Day '+(selectedStartDay+1)+' · ')+DAYS[selectedStartDay].name);
         if(saved)resumeSlot.textContent=(saved.recovered?L('备用存档 · 第 '+(saved.day+1)+' 天','Backup · Day '+(saved.day+1)):L('继续狩猎 · 第 '+(saved.day+1)+' 天','Resume · Day '+(saved.day+1)))+'   '+formatTime(saved.left)+'   ·   '+saved.dayFood+'/'+DAYS[saved.day].target;
       }
       function props(obj,fields){
