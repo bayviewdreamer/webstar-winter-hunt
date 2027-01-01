@@ -1232,6 +1232,59 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
 @media(max-height:480px) and (min-width:560px){
   #game-wrap #netTip{top:36%;max-width:58%}
 }
+#challenge{font-size:12px;color:#e9cb91;padding:0 0 12px;line-height:1.35;text-align:center;white-space:pre-line}
+#mission{padding-bottom:5px}
+#title-level-picker button[data-medals]:not([data-medals=""])::after{
+  content:attr(data-medals);position:absolute;color:#ffe1a2;right:7px;top:2px;font:9px/1 system-ui;letter-spacing:1px
+}
+#forest-map{width:min(94vw,900px);overflow:auto}
+#forest-map .atlas-body{grid-template-columns:minmax(0,1fr) minmax(238px,34%);gap:18px}
+#forest-map .map-notes{gap:11px}
+#forest-map .map-status{padding:10px 0}
+#forest-map .map-help{font-size:12px}
+#forest-map .map-notes small{margin-top:-4px}
+#forest-map .atlas-legend{font-size:13px}
+#field-goal,#challenge-record,#day-record,#pause-goal{color:#ffdc98;font-size:13px;line-height:1.55}
+#challenge-record,#day-record,#pause-goal{margin:0 0 12px;text-align:center;white-space:pre-line}
+#field-tip{font-size:12px;color:#c6d7df;line-height:1.5}
+#field-sites{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#field-sites button{color:var(--ink);padding:8px 7px;min-height:49px;text-align:left;border:1px solid #92b4be42;border-left:3px solid var(--ink);background:#142f41;cursor:pointer;border-radius:9px;line-height:1.25}
+#field-sites button[aria-pressed=true],#field-sites button:hover{background:#285266;border-color:var(--ink)}
+#field-sites button span{display:block;font-size:11px;margin-top:3px;color:#d5e5ef}
+#field-sites b{font-size:13px;white-space:nowrap}
+#atlas{cursor:pointer}
+#forest-map #map-action{padding:10px}
+@media(max-width:675px) and (orientation:portrait){
+ #forest-map .atlas-body{grid-template-columns:1fr;gap:4px}
+ #forest-map .map-notes{gap:7px}
+ #forest-map #atlas{width:min(96%,max(192px,calc(94dvh - 426px)))}
+ #forest-map .map-status{padding:6px 0}
+ #forest-map .map-help{display:none}
+ #forest-map #field-goal,#forest-map #field-tip{font-size:11.5px}
+ #forest-map #map-position{font-size:16px}
+ #forest-map #map-bearing{line-height:1.3;font-size:12px}
+ #field-sites button{text-align:center;padding:6px;min-height:44px}
+ #challenge{font-size:11px;padding-bottom:8px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #forest-map .atlas-body{grid-template-columns:1fr minmax(246px,45%);gap:10px}
+ #forest-map .map-notes{gap:5px}
+ #forest-map .map-status{padding:3px 0}
+ #forest-map .map-help,#forest-map small,#forest-map .atlas-legend{display:none}
+ #forest-map #map-bearing{font-size:11px;margin:0;white-space:normal}
+ #field-sites button{min-height:37px;padding:4px 6px}
+ #field-sites b,#forest-map #field-tip,#forest-map #field-goal{font-size:11px}
+ #field-sites button span{display:inline;margin-left:4px;font-size:10px}
+ #challenge{font-size:11px;padding:0 0 5px}
+}
+#solo-resume:not([hidden]){display:block;width:100%;border:1px solid #7acabc66;background:#173237;color:#bdf7e9;padding:9px 6px;font:600 13px/1.3 system-ui;border-radius:10px;cursor:pointer;margin:0 0 8px}
+#solo-resume:hover{background:#204b51}
+@media(max-height:620px){#solo-resume:not([hidden]){font-size:11px;margin-bottom:6px;padding:5px}#pause-goal{font-size:11px;margin:0 0 6px}}
+#hunt-cue:not([hidden]){position:absolute;top:calc(50% - 65px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 12px;pointer-events:none;white-space:nowrap;z-index:7;background:#10232be0;border:1px solid #f4c575a3;border-radius:99px;font:600 13px/1.2 system-ui;color:#ffe5a6;box-shadow:0 4px 14px #14211638}
+#hunt-cue i{display:block;clip-path:polygon(50% 0,100% 100%,50% 74%,0 100%);width:12px;height:14px;background:currentColor;transform:rotate(var(--bearing))}
+#hunt-cue.ready:not([hidden]){background:#103e2feb;border-color:#9de0a5;color:#beffc7}
+@media(max-width:550px){#hunt-cue:not([hidden]){font-size:11.5px}}
+@media(max-height:470px){#hunt-cue:not([hidden]){top:calc(50% - 43px);padding:4px 8px;font-size:11px}}
   </style>
 </head>
 <body>
@@ -1341,7 +1394,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         <path d="M 74 186 L 75 212"/><path d="M 94 184 L 93 210"/>
       </g>
     </svg>
-    <div id="reticle"></div>
+    <div id="reticle"></div><div id="hunt-cue" hidden><i></i><span></span></div>
 
     <!-- HUD -->
     <div class="hud-top">
@@ -1440,8 +1493,8 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         <h1>Webstar<span>四季松林</span></h1>
         <div class="chapter"><span>选择关卡</span><button type="button" class="language-switch" aria-label="Switch to English"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.4"/><ellipse cx="12" cy="12" rx="4" ry="9.4"/><path d="M3 9h18M3 15h18"/></svg><span>English</span></button><button id="guide-open"><svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6V20"/></svg>狩猎指南</button></div>
         <div class="level-picker" id="title-level-picker"></div>
-        <div id="mission"></div>
-        <div class="mode-split"><button class="primary-btn" id="btn-start"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><ellipse cx="4.2" cy="9" rx="2.25" ry="3.2" transform="rotate(-25 4 9)"/><ellipse cx="9.3" cy="5" rx="2.3" ry="3.4"/><ellipse cx="15" cy="5" rx="2.3" ry="3.4"/><ellipse cx="20" cy="9" rx="2.25" ry="3.2" transform="rotate(25 20 9)"/><path d="M12 10C8 10 3 16 4.6 19.5S10 20 12 20s6 3 7.4-.5S16 10 12 10"/></svg><span>开始狩猎</span><svg width="23" height="18" viewBox="0 0 23 18" stroke="currentColor" stroke-width="1.7" fill="none"><path d="M1 9h20m-7-7 7 7-7 7"/></svg></button>
+        <div id="mission"></div><div id="challenge"></div>
+        <button type="button" id="solo-resume" hidden></button><div class="mode-split"><button class="primary-btn" id="btn-start"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><ellipse cx="4.2" cy="9" rx="2.25" ry="3.2" transform="rotate(-25 4 9)"/><ellipse cx="9.3" cy="5" rx="2.3" ry="3.4"/><ellipse cx="15" cy="5" rx="2.3" ry="3.4"/><ellipse cx="20" cy="9" rx="2.25" ry="3.2" transform="rotate(25 20 9)"/><path d="M12 10C8 10 3 16 4.6 19.5S10 20 12 20s6 3 7.4-.5S16 10 12 10"/></svg><span>开始狩猎</span><svg width="23" height="18" viewBox="0 0 23 18" stroke="currentColor" stroke-width="1.7" fill="none"><path d="M1 9h20m-7-7 7 7-7 7"/></svg></button>
           <button id="openNet"><svg viewBox="0 0 32 30" width="23" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="16" cy="7" r="4"/><circle cx="5" cy="11" r="3"/><circle cx="27" cy="11" r="3"/><path d="M8 25v-3a8 8 0 0 1 16 0v3zM5 23H1v-2a5 5 0 0 1 6-5m20 7h4v-2a5 5 0 0 0-6-5"/></svg>五族联机</button></div>
       </main>
     </div>
@@ -1454,7 +1507,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       <p>田鼠 +10　知更鸟 +15　野兔 +25</p>
       <h3>带猎物回营</h3>
       <p>点击右上角小地图或按 M 查看全图。上北下南，左西右东。蓝色箭头表示你的位置与朝向，橙点是营地。迷路时开启回营指引，跟随金色箭头走。</p><p>一次最多携带 5 只猎物。进入营地圈即可交付猎物、恢复生命和体温。暴风雪中雷达只显示你和营地。</p>
-      <h3>族猫与任务</h3>
+      <h3 id="explore-h"></h3><p id="explore-p"></p><h3>族猫与任务</h3>
       <p>族猫头顶的第一行是名字，第二行是当前行动。按 C 或点击「派遣」可查看全族的行动、调整任务。</p>
       <p>正对敌人爪击（J）。击败红狐 +20，棕熊 +35。红狐闯入营地后会破坏营地，听到警报请赶回支援。</p>
       <p>点击关卡名或按 P 暂停。按 R 重开本关。达标后可连点两次“提前结束”通关。</p>
@@ -1476,7 +1529,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
             <strong id="map-position"></strong>
             <p id="map-bearing"></p>
           </div>
-          <p class="map-help">上北下南，左西右东。蓝色箭头指向你面朝的方向。</p>
+          <div id="field-goal"></div><div id="field-sites"></div><div id="field-tip"></div><p class="map-help">上北下南，左西右东。蓝色箭头指向你面朝的方向。</p>
           <button id="map-action" type="button" class="primary-btn"></button>
           <small>查看地图时，游戏已暂停</small>
         </section>
@@ -1487,7 +1540,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       <div class="card"><button type="button" class="language-switch" aria-label="Switch to English"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.4"/><ellipse cx="12" cy="12" rx="4" ry="9.4"/><path d="M3 9h18M3 15h18"/></svg><span>English</span></button>
         <div class="eyebrow">PAUSED</div>
         <h2>已暂停</h2>
-        <p class="desc" id="pause-desc">微风轻拂，Webstar 正伏在花草间竖起耳朵警戒着四周。</p>
+        <p class="desc" id="pause-desc">微风轻拂，Webstar 正伏在花草间竖起耳朵警戒着四周。</p><div id="pause-goal"></div>
         <div class="secondary-row"><button class="primary-btn" style="flex:1" id="btn-resume">继续狩猎</button>
           <button type="button" class="secondary-btn" style="flex:.65" id="pause-map">查看地图</button></div>
         <div class="level-label">直接切换关卡</div>
@@ -1507,7 +1560,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       <div class="card"><button type="button" class="language-switch" aria-label="Switch to English"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9.4"/><ellipse cx="12" cy="12" rx="4" ry="9.4"/><path d="M3 9h18M3 15h18"/></svg><span>English</span></button>
         <div class="eyebrow" id="day-eyebrow">NIGHT SURVIVED</div>
         <h2 id="day-title">族群熬过了第 1 夜</h2>
-        <p class="desc" id="day-desc">猎物堆温暖了整个族群！明天的风雪会更紧。</p>
+        <p class="desc" id="day-desc">猎物堆温暖了整个族群！明天的风雪会更紧。</p><div id="day-record"></div>
         <div class="stats-grid">
           <div class="stat-cell">
             <div class="lbl">当日鲜肉</div>
@@ -1534,7 +1587,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         </div>
         <div class="eyebrow" id="end-eyebrow">VICTORY</div>
         <h2 id="end-title">族群挺过了四季考验！</h2>
-        <p class="desc" id="end-desc">星族会铭记族长 Webstar 在四季松林里的守护。</p>
+        <p class="desc" id="end-desc">星族会铭记族长 Webstar 在四季松林里的守护。</p><div id="challenge-record"></div>
         <div class="stats-grid">
           <div class="stat-cell">
             <div class="lbl">总计鲜肉</div>
@@ -1615,7 +1668,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       document.querySelectorAll('[data-webstar]').forEach(img=>img.src=portrait);
 
       // ---------- Game Constants ----------
-      const WORLD_R = 68;
+      let WORLD_R = 68;
       const CAMP_R = 8.5;
       const MAX_CARRY = 5;
 
@@ -2724,6 +2777,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           gl_FragColor=vec4(c+sun*vec3(1.,.84,.60)*(.22*pow(a,15.)+.55*pow(a,540.)),1.);}`
       }));
       scene.add(skyDome);
+      const classicStart=scene.children.length;
       const {caps,flowers,grass}=(()=>{
         let seed=733;
         const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -2799,6 +2853,337 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         instances(new THREE.DodecahedronGeometry(1),new THREE.MeshLambertMaterial({emissive:0x592730}),blossom,springCampGroup);
         return {caps,grass,flowers};
       })();
+      // The multiplayer forest has server-owned coordinates. Keep its collision list,
+      // geometry and lights separate from the single-player landscape.
+      const classicObjects=scene.children.slice(classicStart),classicTrees=trees.slice();
+      const glades=[
+        {x:-7,z:-76,zh:'石门隘',en:'Stone Arch',prey:['hare','hare','hare'],color:'#b7ccff'},
+        {x:67,z:4,zh:'月弯溪',en:'Moonbend',prey:['bird','bird','hare'],color:'#7ee6ec'},
+        {x:7,z:72,zh:'落樱谷',en:'Petal Vale',prey:['mouse','bird','hare'],color:'#ffbace'},
+        {x:-73,z:-6,zh:'金桦林',en:'Birch Wood',prey:['mouse','mouse','hare'],color:'#ffda87'}
+      ];
+      const riverX=z=>60+6*Math.sin(.083*z)+2.3*Math.sin(.174*z);
+      const inStream=(x,z,margin=0)=>Math.abs(x-riverX(z))<3.5+margin;
+      const classicRing=campRing.material.map;
+      let wild;
+      function selectLandscape(i){
+        const solo=!net.loaded;
+        WORLD_R=solo?102:68;
+        if(solo&&!wild)wild=buildWilds();
+        if(wild)wild.root.visible=solo;
+        ground.visible=!solo;
+        campFireInner.material.visible=campFireOuter.material.visible=!solo;
+        flames.forEach(fl=>fl.material.visible=!solo);
+        campRing.material.map=solo?wild.ring:classicRing;
+        classicObjects.forEach(o=>{if(o!==caps&&o!==grass&&o!==flowers)o.visible=!solo;});
+        if(solo){caps.visible=grass.visible=flowers.visible=false;wild.season(i);}
+        else{hemiLight.intensity=.74;dirLight.color.setHex(0xfff1dc);hemiLight.groundColor.setHex(0x647587);rimLight.intensity=.19;}
+        trees.splice(0,trees.length,...(solo?wild.blocks:classicTrees));
+        routeGrid=null;
+      }
+      function buildWilds(){
+        let seed=51208;
+        const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+        const tau=2*Math.PI,root=new THREE.Group(),thaw=new THREE.Group(),frost=new THREE.Group();
+        scene.add(root);root.add(thaw,frost);
+        const blocks=[],pines=[],tops=[],snowTop=[],logs=[],birch=[],leaves=[],winterLeaves=[],stones=[],moss=[],ice=[],grassRows=[],heads=[],rush=[],specks=[],toadstools=[],stems=[];
+        const tint=(hex,a)=>new THREE.Color(hex).multiplyScalar(a);
+        function cloth(n){
+          const el=document.createElement('canvas');el.width=el.height=n;
+          return el.getContext('2d');
+        }
+        function mapOf(c){
+          const m=new THREE.CanvasTexture(c.canvas);
+          m.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return m;
+        }
+        const c=cloth(2048);
+        c.fillStyle='#dce0d2';c.fillRect(0,0,2048,2048);
+        c.translate(1024,1024);c.scale(8,8);
+        function pool(x,z,w,d,color,a=0){
+          c.save();c.translate(x,z);c.rotate(a);c.scale(w,d);
+          const g=c.createRadialGradient(0,0,0,0,0,1);
+          g.addColorStop(0,color);g.addColorStop(1,'transparent');
+          c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+        }
+        for(let i=0;i<2200;i++)pool(rand()*220-110,rand()*220-110,1+rand()*11,2+rand()*8,i%3?'#ffffffbb':'#2844596b',rand()*tau);
+        for(const site of glades){
+          for(let i=0;i<300;i++){
+            const u=i/300,x=site.x*u,z=site.z*u,wave=Math.sin(u*tau)*3;
+            pool(x+wave*site.z/76,z-wave*site.x/76,1.3+rand(),1.3+rand(),'#ffdfae22');
+          }
+        }
+        function rock(x,z,w,h,d,solid=false){
+          const a=rand()*tau;
+          stones.push([x,h*.19,z,w,h,d,a,tint(0x65737c,.78+rand()*.55)]);
+          ice.push([x,h*.87,z,w*.86,h*.38,d*.86,a,0xf5fbff]);
+          if(rand()>.35)moss.push([x,h*.85,z,w*.85,h*.32,d*.84,a,0x739455]);
+          pool(x-.44*w,z,w*2,d*1.65,'#132941c9');
+          if(solid)blocks.push({x,z,s:w*1.5,r:w*.94,rock:true});
+        }
+        for(const side of [-1,1]){
+          const x=-7+side*5;
+          rock(x,-79,2.65,6.2,2.9,true);
+          rock(x+side*3.7,-81,1.8,3.5,2,true);
+          for(let i=0;i<4;i++){
+            const u=i/3,X=x-side*i*1.47,y=6+Math.sin(u*1.44)*2.4;
+            stones.push([X,y,-79,2.19,1.74,2.05,u,0x78888e]);
+            moss.push([X,y+1.21,-79,1.98,.66,1.7,u,0x86a351]);
+            ice.push([X,y+1.21,-79,1.98,.72,1.7,u,0xf9ffff]);
+          }
+        }
+        pool(-7,-79,9,3,'#152e4799');
+        for(let i=0;i<620;i++){
+          const z=rand()*190-95,x=riverX(z)+(rand()>.5?1:-1)*(3.4+rand()*2.4);
+          pool(x,z,1.5,1.6,'#415e6c66');
+          if(i%4===0)rock(x,z,.14+rand()*.54,.08+rand()*.31,.19+rand()*.44);
+          else rush.push([x,.26,z,.26,.4+rand()*.67,.28,rand()*tau,i%2?0xba983f:0x96a653]);
+        }
+        const twigs=[];
+        const decor=(x,z,s,pink)=>{
+          blocks.push({x,z,s,r:.48*s});
+          birch.push([x,3.55*s,z,.41*s,7.2*s,.41*s,rand()*tau,pink?0x79503c:0xfff1d7]);
+          for(let i=0;i<11;i++){
+            const a=i*2.4,r=rand()*2.6*s,h=(5.6+rand()*2.2)*s;
+            const row=[x+Math.cos(a)*r,h,z+Math.sin(a)*r,s*(1.2+rand()),s*(pink?.87:1.75),s*1.65,a];
+            if(i%3===0)twigs.push([x,3*s,z,row[0],h,row[2],s]);
+            leaves.push([...row,tint(pink?[0xe990a1,0xffbcbe,0xffe2d5][i%3]:[0xe4a139,0xffd469,0xf5b552][i%3],.81+rand()*.25)]);
+            winterLeaves.push([...row,0xa2bdce]);
+            winterLeaves.push([row[0],h+row[4]*.54,row[2],row[3]*.95,row[4]*.68,row[5]*.95,a,0xfafcff]);
+          }
+        };
+        for(let i=0;i<1260;i++){
+          const a=i*2.4,r=13+Math.sqrt(rand())*87,x=r*Math.cos(a),z=r*Math.sin(a);
+          if((Math.abs(x+7)<5&&z<-59&&z>-79)||inStream(x,z,2)||glades.some(p=>Math.hypot(p.x-x,p.z-z)<6))continue;
+          if(blocks.some(t=>(t.x-x)**2+(t.z-z)**2<(t.r+5.2)**2))continue;
+          const s=.65+rand()*.7;
+          if(Math.hypot(x-7,z-72)<24||Math.hypot(x+73,z+6)<24)decor(x,z,s,z>42);
+          else {blocks.push({x,z,s,r:.69*s});pines.push({x,z,s});}
+        }
+        for(let i=0;i<215;i++){
+          const a=i*2.4,r=105+rand()*11;
+          pines.push({x:r*Math.cos(a),z:r*Math.sin(a),s:1+rand()*1.35});
+        }
+        for(const {x,z,s} of pines){
+          logs.push([x,3.9*s,z,.52*s,7.8*s,.52*s,rand()*tau,0x8b6245]);
+          const v=.77+rand()*.38;
+          for(let j=0;j<5;j++){
+            const w=s*(2.7-.38*j),a=rand()*tau,h=s*(3.4-.13*j),y=s*(2.22+1.25*j);
+            tops.push([x,y,z,w,h,w,a,tint([0x16423a,0x1f5949,0x29684f,0x398360,0x53945f][j],v)]);
+            snowTop.push([x,y+h*.19,z,w*.88,h*.84,w*.88,a,0xeaf8ff]);
+          }
+        }
+        for(const {x,z,s} of blocks){
+          pool(x,z,s*3.8,s*3.1,'#102539d4');
+          pool(x-3*s,z-2*s,6*s,2.35*s,'#173756bd',.58);
+          for(let i=0;i<21;i++)pool(x-rand()*6*s,z-rand()*4*s,.2+rand(),.32+rand(),i%3?'#132b4855':'#ffffff74');
+        }
+        for(let i=0;i<49000;i++){
+          const a=rand()*tau,r=8.8+rand()*94,x=Math.cos(a)*r,z=Math.sin(a)*r;
+          c.fillStyle=rand()>.42?'#25404022':'#ffffff88';c.fillRect(x,z,rand()*.37,.115);
+          if(i>8800||inStream(x,z))continue;
+          const bloom=z>50&&Math.abs(x)<26,amber=x<-47&&Math.abs(z)<28;
+          const h=.12+rand()*.32;
+          grassRows.push([x,0,z,.4,h,.4,a,tint(amber?0xc7a453:i%2?0x659343:0x8baa4d,.74+rand()*.55)]);
+          if(bloom||amber||i%7===0)heads.push([x,h*.87,z,.085,.065,.092,a,bloom?0xff91b6:amber?0xffc854:i%3?0xfff9d6:0xc4a2ed]);
+          if(i%40===0){
+            for(let n=0;n<3;n++){
+              const X=x+rand()*.54,Z=z+rand()*.54,H=.12+.18*rand();
+              stems.push([X,H*.5,Z,.046,H,.046,0,0xffe8c6]);
+              toadstools.push([X,H,Z,H*.68,H*.51,H*.68,a,0xd35737]);
+            }
+          }
+        }
+        // Small strokes of light, rather than a second full-resolution terrain.
+        const earth=new THREE.Mesh(new THREE.CircleGeometry(128,96),new THREE.MeshLambertMaterial({map:mapOf(c)}));
+        earth.rotation.x=-Math.PI/2;root.add(earth);
+        const barkCtx=cloth(256);barkCtx.fillStyle='#ebe4d9';barkCtx.fillRect(0,0,256,256);
+        for(let j=0;j<670;j++){
+          barkCtx.fillStyle=j%3?'#261d2636':'#ffffff62';barkCtx.fillRect(rand()*256,rand()*256-35,rand()*7,rand()*72);
+        }
+        const barkMat=new THREE.MeshLambertMaterial({map:mapOf(barkCtx)});
+        const trunk=new THREE.CylinderGeometry(.48,1,1,8);
+        // Tile distant batches to keep the cost of looking through the forest bounded.
+        const tiles=[],frustum=new THREE.Frustum(),view=new THREE.Matrix4();
+        function tileGeo(geo,mat,rows,group,width,reach){
+          const parts=new Map();
+          for(const row of rows){
+            const id=Math.floor(row[0]/width)+','+Math.floor(row[2]/width);
+            if(!parts.has(id))parts.set(id,[]);
+            parts.get(id).push(row);
+          }
+          for(const chunk of parts.values()){
+            const bounds=new THREE.Box3();
+            for(const row of chunk)bounds.expandByPoint(new THREE.Vector3(row[0],row[1],row[2]));
+            bounds.expandByScalar(geo===leafGeo?8:2);
+            tiles.push({mesh:instances(geo,mat,chunk,group),bounds,reach});
+          }
+        }
+        function cull(){
+          camera.updateMatrixWorld();frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+          const cutoff=2.08/scene.fog.density;
+          for(const {mesh,bounds,reach} of tiles)
+            mesh.visible=mesh.parent.visible&&frustum.intersectsBox(bounds)&&bounds.distanceToPoint(camera.position)<Math.min(cutoff,reach);
+        }
+        const limbs=new THREE.InstancedMesh(trunk,barkMat,twigs.length);
+        twigs.forEach(([x,y,z,X,Y,Z,s],i)=>{
+          const v=new THREE.Vector3(X-x,Y-y,Z-z);
+          matrixNode.position.set((x+X)/2,(y+Y)/2,(z+Z)/2);
+          matrixNode.scale.set(.21*s,v.length(),.21*s);matrixNode.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());
+          matrixNode.updateMatrix();limbs.setMatrixAt(i,matrixNode.matrix);limbs.setColorAt(i,new THREE.Color(z>42?0x865138:0xe6c79d));
+        });
+        limbs.frustumCulled=false;root.add(limbs);
+        const leafGeo=new THREE.BufferGeometry(),p=[],cols=[];
+        for(let j=0;j<24;j++){
+          const v=i=>{const a=i*tau/24,r=i%2?.75:1;return [Math.cos(a)*r,i%2?.14:.022*Math.sin(i*4),Math.sin(a)*r]};
+          p.push(...v(j),0,1,0,...v(j+1),...v(j+1),0,.22,0,...v(j));
+          for(const k of [.78,1.36,.95,.77,.44,.66])cols.push(k,k,k);
+        }
+        leafGeo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+        leafGeo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));leafGeo.computeVertexNormals();
+        const needles=new THREE.MeshLambertMaterial({side:THREE.DoubleSide,vertexColors:true});
+        tileGeo(trunk,barkMat,logs.concat(birch),root,48,150);
+        tileGeo(leafGeo,needles,tops,root,48,180);tileGeo(leafGeo,needles,snowTop,frost,48,180);
+        const stoneGeo=new THREE.DodecahedronGeometry(1),ico=new THREE.IcosahedronGeometry(1);
+        const solid=new THREE.MeshLambertMaterial();
+        instances(stoneGeo,solid,stones,root);instances(stoneGeo,solid,ice.concat(winterLeaves),frost);
+        instances(stoneGeo,solid,moss.concat(leaves),thaw);
+        tileGeo(ico,solid,heads.concat(toadstools),thaw,32,40);instances(trunk,solid,stems,thaw);
+        const strawGeo=new THREE.BufferGeometry(),a=[];
+        for(let i=0;i<6;i++){
+          const angle=i*tau/6,X=Math.sin(angle),Z=Math.cos(angle),b=.29+rand()*.48;
+          a.push(X*.23,0,Z*.23,X*.23+Z*.26,0,Z*.23-X*.26,X*b,.6+rand()*.54,Z*b);
+        }
+        strawGeo.setAttribute('position',new THREE.Float32BufferAttribute(a,3));
+        const straw=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
+        tileGeo(strawGeo,straw,grassRows,thaw,24,33);instances(strawGeo,straw,rush,root);
+        const peaks=[],snowLine=[];
+        for(let i=0;i<55;i++){
+          const a=i*tau/55,h=15+rand()*33,x=134*Math.cos(a),z=134*Math.sin(a);
+          peaks.push([x,h*.38,z,25,h,22,a,tint(0x638095,.74+rand()*.58)]);
+          snowLine.push([x,h*.74,z,7.8,h*.3,7.1,a,0xe6f1f6]);
+        }
+        instances(new THREE.ConeGeometry(1,1,7),solid,peaks.concat(snowLine),root);
+        const waterPos=[],uv=[];
+        for(let i=-110;i<110;i++){
+          for(const [u,k] of [[0,0],[0,1],[1,0],[0,1],[1,1],[1,0]]){
+            const z=i+k;waterPos.push(riverX(z)+(u-.5)*7,.026,z);uv.push(u,z);
+          }
+        }
+        // Layered flame contour, contact glow and rising cinders.
+        const flameMaterial=new THREE.ShaderMaterial({
+          transparent:true,depthWrite:false,uniforms:{t:{value:0},fogD:{value:.02}},
+          vertexShader:`varying vec2 st; varying float dist;
+            void main(){st=uv;vec4 v=modelViewMatrix*vec4(position,1.);dist=length(v.xyz);gl_Position=projectionMatrix*v;}`,
+          fragmentShader:`uniform float t,fogD; varying vec2 st;varying float dist;
+            void main(){
+              vec2 p=st*vec2(4.4,3.6)-vec2(2.2,.56);
+              float g=exp(-1.38*dot(p-vec2(0.,.42),p-vec2(0.,.42)));
+              float h=0.;
+              for(int i=0;i<7;i++){
+                float n=float(i)-3.,a=n*41.+t*5.,y=p.y;
+                float x=p.x-n*.195+(.023+.095*y)*sin(a-y*4.);
+                float height=1.72-.29*abs(n)+.22*sin(a)+.15*cos(1.8*a);
+                float d=1.-abs(x)/.35-pow(max(y/height,0.),1.4);
+                h=max(h,smoothstep(-.24,.3,y)*max(0.,d));
+              }
+              vec3 f=mix(vec3(1.,.23,.055),vec3(1.,.79,.18),smoothstep(.0,.5,h));
+              f=mix(f,vec3(1.,1.,.81),smoothstep(.34,.88,h));
+              float alpha=max(.45*g,smoothstep(.0,.12,h));
+              gl_FragColor=vec4(f,alpha*exp(-fogD*fogD*dist*dist));
+            }`
+        });
+        const flare=new THREE.Mesh(new THREE.PlaneGeometry(4.4,3.6),flameMaterial);
+        flare.position.y=1.54;frost.add(flare);
+        const glitter=new THREE.InstancedMesh(ico,new THREE.MeshBasicMaterial({color:0xffbe52}),28);
+        glitter.frustumCulled=false;frost.add(glitter);
+        function glow(){
+          const near=campDistance();
+          campBeacon.material.opacity=THREE.MathUtils.clamp((near-16)/230,0,.135);
+          if(thaw.visible)return;
+          flare.rotation.y=Math.atan2(player.x,player.z);
+          flameMaterial.uniforms.t.value=timeNow;flameMaterial.uniforms.fogD.value=scene.fog.density;
+          for(let j=0;j<28;j++){
+            const u=(timeNow*(.28+j*.006)+j*.618)%1,a=j*7.1;
+            matrixNode.position.set(.44*Math.sin(a+u*3)-u*u*.64,.58+u*3,.52*Math.cos(a+u*2));
+            matrixNode.scale.setScalar(.035*(1-u));matrixNode.updateMatrix();glitter.setMatrixAt(j,matrixNode.matrix);
+          }
+          glitter.instanceMatrix.needsUpdate=true;
+        }
+
+        const floor=cloth(512);
+        floor.fillStyle='#eeeeee';floor.fillRect(0,0,512,512);
+        for(let i=0;i<44000;i++){
+          const x=rand()*512,y=rand()*512;
+          floor.fillStyle=i%2?'#382e3834':'#fff6d930';floor.fillRect(x,y,rand()*6,rand()*3);
+        }
+        for(let i=0;i<13;i++){
+          const x=rand()*512,y=rand()*512,r=40+rand()*100;
+          const g=floor.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,i%2?'#36201545':'#ffffdb9a');g.addColorStop(1,'transparent');
+          floor.fillStyle=g;floor.fillRect(x-r,y-r,r*2,r*2);
+        }
+        const ring=mapOf(floor);
+        const bed=new THREE.BufferGeometry();
+        bed.setAttribute('position',new THREE.Float32BufferAttribute(waterPos,3));
+        bed.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+        const water=new THREE.ShaderMaterial({
+          uniforms:{tick:{value:0},frozen:{value:0},mist:{value:scene.fog.color},density:{value:.02}},
+          vertexShader:'varying vec2 st; varying float d; void main(){st=uv;vec4 v=modelViewMatrix*vec4(position,1.);d=length(v.xyz);gl_Position=projectionMatrix*v;}',
+          fragmentShader:`varying vec2 st;varying float d;uniform float tick,frozen,density;uniform vec3 mist;
+            void main(){
+              float edge=abs(2.*st.x-1.);
+              float t=tick*(1.-frozen);
+              float w=sin(st.y*7.+t*2.+sin(st.x*22.+cos(st.y*3.+t)))+sin(st.x*48.-st.y*3.+t);
+              float light=smoothstep(1.51,1.94,w);
+              vec3 c=mix(vec3(.095,.415,.48),vec3(.43,.78,.77),edge)+.036*w;
+              c=mix(c,vec3(.56,.78,.89)+.05*w,frozen);
+              c+=vec3(.42,.36,.28)*(light+.63*smoothstep(.86,.98,edge+w*.03));
+              gl_FragColor=vec4(mix(c,mist,1.-exp(-density*density*d*d)),1.);
+            }`
+        });
+        const brook=new THREE.Mesh(bed,water);root.add(brook);
+        for(let i=0;i<72;i++){
+          const a=i*2.4,r=3+rand()*15;
+          specks.push([r*Math.cos(a),.4+rand()*2,r*Math.sin(a),.028,.028,.028,a,0xffefb5]);
+        }
+        const motes=instances(ico,new THREE.MeshBasicMaterial(),specks,thaw);
+        const prints=new THREE.InstancedMesh(new THREE.CircleGeometry(1,7),new THREE.MeshBasicMaterial({color:0x46617a,transparent:true,opacity:.28,depthWrite:false}),70);
+        prints.frustumCulled=false;prints.count=0;root.add(prints);
+        let lastX=0,lastZ=0,foot=0;
+        function season(i){
+          const cfg=DAYS[i];
+          thaw.visible=cfg.isSpring;frost.visible=!cfg.isSpring;
+          water.uniforms.frozen.value=Number(!cfg.isSpring);water.uniforms.density.value=cfg.fogDensity;
+          earth.material.color.setHex([0x9fba6e,0x88b66d,0x678d68,0xf2f8ff,0xe2f2ff,0xd0e2ee][i]);
+          hemiLight.intensity=cfg.isSpring?.84:.86;
+          hemiLight.groundColor.setHex(cfg.isSpring?0x988067:0x91abbf);
+          dirLight.color.setHex(i<2?0xffe6ba:0xe1efff);
+          rimLight.intensity=.23;
+          prints.count=foot=0;lastX=0;lastZ=7.45;
+          prints.material.color.setHex(cfg.isSpring?0x51341b:0x46617a);
+        }
+        function step(){
+          glow();cull();
+          water.uniforms.tick.value=timeNow;
+          motes.rotation.y=timeNow*.067;motes.position.y=Math.sin(timeNow*1.6)*.22;
+          const dx=player.x-lastX,dz=player.z-lastZ;
+          if(Math.hypot(dx,dz)<.93)return;
+          lastX=player.x;lastZ=player.z;
+          if(player.pounceTimer>0||inStream(lastX,lastZ)||campDistance()<9)return;
+          const yaw=Math.atan2(dx,dz),side=foot%2?.16:-.16;
+          for(let k=0;k<5;k++){
+            const u=k?side+(k-2.5)*.072:side,v=k?.15-.032*(k-2.5)**2:0;
+            matrixNode.position.set(lastX+u*Math.cos(yaw)+v*Math.sin(yaw),.017,lastZ+v*Math.cos(yaw)-u*Math.sin(yaw));
+            matrixNode.rotation.set(-Math.PI/2,yaw,0,'YXZ');
+            matrixNode.scale.set(k?.034:.101,k?.05:.087,1);matrixNode.updateMatrix();
+            prints.setMatrixAt(foot%14*5+k,matrixNode.matrix);
+          }
+          prints.count=Math.min(70,++foot*5);prints.instanceMatrix.needsUpdate=true;
+        }
+        const sparks=new THREE.InstancedMesh(ico,new THREE.MeshBasicMaterial({color:0xffdc68,transparent:true,depthWrite:false}),48);
+        sparks.visible=false;sparks.frustumCulled=false;root.add(sparks);
+        return {root,blocks,season,step,ring,thaw,frost,sparks};
+      }
+
       // Weather follows the camera, so moving toward the edge doesn't leave the storm.
       const snowCount=2600;
       const snowGeo=new THREE.BufferGeometry(),snowPos=new Float32Array(snowCount*3);
@@ -3316,7 +3701,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         foxes = [];
       }
 
-      function spawnPrey(forceType = null) {
+      function spawnPrey(forceType = null,site = null) {
         let tries = 0;
         while (tries++ < 35) {
           const type = forceType || (Math.random() < 0.4 ? 'mouse' : (Math.random() < 0.65 ? 'bird' : 'hare'));
@@ -3324,8 +3709,9 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           const maxD = type === 'hare' ? 56 : (type === 'bird' ? 46 : 36);
           const ang = Math.random() * Math.PI * 2;
           const dist = minD + Math.random() * (maxD - minD);
-          const x = Math.cos(ang) * dist;
-          const z = Math.sin(ang) * dist;
+          const x = site?site.x+Math.cos(ang)*(3+dist*.21):Math.cos(ang)*dist;
+          const z = site?site.z+Math.sin(ang)*(3+dist*.21):Math.sin(ang)*dist;
+          if(!net.loaded&&inStream(x,z,1))continue;
           let hit = false;
           for (const t of trees) {
             if (Math.hypot(x - t.x, z - t.z) < t.r + 1.4) { hit = true; break; }
@@ -3335,7 +3721,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           mesh.position.set(x, 0, z);
           scene.add(mesh);
           preys.push({
-            type, x, z, angle: Math.random() * Math.PI * 2,
+            type, site, x, z, angle: Math.random() * Math.PI * 2,
             fleeing: false, wandTimer: 1 + Math.random() * 2, hopPhase: Math.random() * 6, mesh
           });
           return;
@@ -3522,9 +3908,11 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       document.getElementById('joystick-knob').innerHTML=glyph('paw');
       function syncOverlays() {
         if(state!=='playing'){
+          quietForest();cue.hidden=true;
           clearInput();resetEarlyFinishBtn();clanPanel.classList.remove('show');
         }
-        if(state==='paused')syncPausePicker();
+        if(state==='paused'){storePause();syncPausePicker();}
+        if(state==='title')reflectSlot();
         for(const el of document.querySelectorAll('.hud-top,.controls,#reticle,#toast,#clan-panel,#cat-labels')){
           el.style.visibility=state==='playing'?'visible':'hidden';
         }
@@ -3537,7 +3925,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       }
 
       function startDay(idx, keepLives = false) {
-        endGuidance();
+        endGuidance();newHunt();if(!net.loaded)runKey=Date.now().toString(36)+Math.random().toString(36).slice(2);
         dayIdx = idx;
         const cfg = DAYS[dayIdx];
         dayTimeLeft = cfg.duration;
@@ -3568,7 +3956,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         springCampGroup.visible = isSpr;
         campRing.material.color.setHex(isSpr ? 0x617e3e : 0x57483b);
         campBorderMat.color.setHex(isSpr ? 0xffe7a5 : 0xffd28a);
-        campBorderMat.opacity=isSpr ? .96:.9;setWeather(idx);
+        campBorderMat.opacity=isSpr ? .96:.9;setWeather(idx);selectLandscape(idx);
         campBeacon.material.color.setHex(isSpr ? 0xfff0a8 : 0xffb35c);
         campBeacon.material.opacity = isSpr ? 0.035 : 0.08;
         fireLight.color.setHex(isSpr ? 0xffebda : 0xff9b42);
@@ -3589,6 +3977,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         for (let i = 0; i < 9; i++) spawnPrey('mouse');
         for (let i = 0; i < 7; i++) spawnPrey('bird');
         for (let i = 0; i < 7; i++) spawnPrey('hare');
+        if(!net.loaded)for(const site of glades)for(const k of site.prey)spawnPrey(k,site);
         spawnFoxes(cfg.foxes);
         if (cfg.bears) spawnBears(cfg.bears);
 
@@ -3618,13 +4007,14 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         document.getElementById('end-food').textContent = `${totalFood}`;
         document.getElementById('end-caught').textContent = `${totalCaught}`;
         document.getElementById('end-days').textContent = `${won ? DAYS.length : dayIdx + 1} / ${DAYS.length}`;
+        document.getElementById('challenge-record').textContent=(won?stars(earned())+'　':'')+journalText();
         const retryBtnEl = document.getElementById('btn-retry');
         if (retryBtnEl) {
           retryBtnEl.textContent =EN?(won?'Play again':'Retry Day '+DAYS[dayIdx].day+' · '+DAYS[dayIdx].name):(won ? '再战四季松林' : `再战第 ${DAYS[dayIdx].day} 天·${DAYS[dayIdx].name}`);
         }
         }
       function endGame(won,reason){
-        state=won?'won':'lost';lastEnding=reason;renderEnding(won,reason);
+        dropPause();state=won?'won':'lost';lastEnding=reason;renderEnding(won,reason);
         if(won)Sound.victory();else Sound.hurt();
         syncOverlays();
       }
@@ -3635,11 +4025,13 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
             document.getElementById('day-desc').textContent =EN?('Tomorrow: '+DAYS[dayIdx+1].name+'. Bring home '+DAYS[dayIdx+1].target+' food.'):(`明日将是「${DAYS[dayIdx + 1].name}」，需要储备的食物为 ${DAYS[dayIdx + 1].target}。`);
             document.getElementById('day-food').textContent = `${dayFood} / ${cfg.target}`;
             document.getElementById('day-caught').textContent = `${dayCaught}`;
+            document.getElementById('day-record').textContent=stars(earned())+'　'+journalText();
             document.getElementById('day-lives').textContent = '♥'.repeat(Math.max(0, lives));
       }
       function finishDay() {
         const cfg = DAYS[dayIdx];
         if (dayFood >= cfg.target) {
+          dropPause();saveHunt();
           if (dayIdx >= DAYS.length - 1) endGame(true, 'done');
           else {
             state = 'day_clear';
@@ -3708,7 +4100,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         if(state==='online'){netAct('dash');return;}
         Sound.init();
         if (state !== 'playing' || player.pounceCd > 0) return;
-        player.pounceTimer = 0.28;
+        expedition.stealth=player.crouch;player.pounceTimer = 0.28;
         player.pounceCd = 0.56;
         Sound.pounce();
       }
@@ -3717,9 +4109,14 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         if(state==='online'){net.scent=5;return;}
         Sound.init();
         if (state !== 'playing') return;
+        trace=null;
+        if(player.carrying.length>=MAX_CARRY){
+          endGuidance();returning=campDistance()>=CAMP_R;updateGuidance();
+          showToast(()=>L('已抓满，跟随箭头回营','Full! Follow the arrows home.'),'good',1.8);return;
+        }
         sniffTimer = 4.0;
         Sound.sniff();
-        showToast(()=>EN?('Follow the golden scent trail to the nearest prey.'):('金色气味踪迹已指引最近猎物！'),'good',1.6);
+        showToast(()=>L('跟随金色气味，提示变绿时扑击','Follow the scent. Pounce when the cue turns green.'),'good',1.6);
       }
 
       function formatTime(sec) {
@@ -3807,8 +4204,273 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       let returning=false,previousMapState='playing',routeGrid=null;
       const treeClearance=.72; // same collision margin used by the first-person controller
 
+      // A hunt belongs to the player, not the hosted room. Only banked prey count.
+      // A single local pause slot. Never serialize Three objects, DOM nodes or rooms.
+      const pauseKey='webstar.solo.pause.v1',resumeSlot=document.getElementById('solo-resume');
+      let saved=null,runKey='';
+      function readSlot(){
+        try{
+          const v=JSON.parse(localStorage.getItem(pauseKey));
+          if(v&&Number.isInteger(v.day)&&DAYS[v.day]&&v.left>0&&v.left<=DAYS[v.day].duration&&v.cats.length===7&&v.animals.length<=35&&v.enemies.length<=11&&v.bag.length<=5&&v.bag.concat(v.animals).every(p=>['hare','bird','mouse'].includes(p.type)))return v;
+        }catch{}
+        return null;
+      }
+      function reflectSlot(){
+        saved=readSlot();resumeSlot.hidden=!saved;
+        if(saved)resumeSlot.textContent=L('继续上次狩猎　·　第 '+(saved.day+1)+' 天','Resume hunt  ·  Day '+(saved.day+1))+'   '+formatTime(saved.left)+'   ›';
+      }
+      function props(obj,fields){
+        const r={};
+        for(const key of fields.split(' ')){
+          const v=obj[key];
+          if(typeof v==='boolean'||typeof v==='string'||Number.isFinite(v))r[key]=v;
+        }
+        return r;
+      }
+      const heroFields='x z pitch yaw invuln warmth pounceCd';
+      const catFields='x z heading task ang huntTimer huntState catAtkCd phase';
+      const preyFields='x z angle wandTimer hopPhase type fleeing heading';
+      const foeFields='x z angle patrolAngle homeX homeZ hp enteredCamp atkCd isBear isRaider chasing';
+      function storePause(){
+        if(net.loaded||!['playing','paused','map'].includes(state)||!expedition)return;
+        const e=expedition;
+        const slot={key:runKey,day:dayIdx,left:dayTimeLeft,dayFood,totalFood,dayCaught,totalCaught,hp,lives,campHp,caughtCounts,raidTimer,timeNow,attackCd,
+          player:props(player,heroFields),bag:player.carrying.map(p=>({type:p.type,site:glades.indexOf(p.site),silent:p.silent})),
+          cats:clanCats.map(c=>props(c,catFields)),
+          animals:preys.map(p=>({...props(p,preyFields),site:glades.indexOf(p.site)})),
+          enemies:foxes.filter(f=>!f.dying).map(f=>props(f,foeFields)),
+          quest:{...e,types:[...e.types],visited:[...e.visited].map(p=>glades.indexOf(p)),paid:[...e.paid].map(p=>glades.indexOf(p))},
+          route:returning?glades.indexOf(waypoint):-2};
+        try{localStorage.setItem(pauseKey,JSON.stringify(slot));reflectSlot();}catch{saved=null;resumeSlot.hidden=true;}
+      }
+      function dropPause(){
+        try{if(readSlot()?.key===runKey)localStorage.removeItem(pauseKey);}catch{}
+        reflectSlot();
+      }
+      function restoreHunt(v){
+        if(!v||net.loaded)return;
+        startDay(v.day);runKey=v.key;clearEntities();
+        ({dayFood,totalFood,dayCaught,totalCaught,hp,lives,campHp,caughtCounts,raidTimer,timeNow,attackCd}=v);
+        dayTimeLeft=v.left;targetReachedToast=dayFood>=DAYS[dayIdx].target;
+        Object.assign(player,props(v.player,heroFields));player.invuln=Math.max(player.invuln,.85);
+        camera.position.set(player.x,1.47,player.z);camera.rotation.set(player.pitch,player.yaw,0,'YXZ');
+        player.carrying=v.bag.map(p=>({type:p.type,food:PREY_TYPES[p.type].food,label:PREY_TYPES[p.type].label,silent:p.silent,site:glades[p.site]}));
+        const e=v.quest;
+        expedition={...e,stealth:false,types:new Set(e.types),visited:new Set(e.visited.map(i=>glades[i])),paid:new Set(e.paid.map(i=>glades[i]))};
+        v.cats.forEach((data,i)=>{
+          const c=clanCats[i];
+          Object.assign(c,props(data,catFields));
+          c.mesh.position.set(c.x,0,c.z);c.mesh.rotation.y=c.heading;c.carryMesh.visible=c.huntState==='return';
+        });
+        for(const data of v.animals){
+          const p={...props(data,preyFields),site:glades[data.site],mesh:buildPreyMesh(data.type)};
+          p.mesh.position.set(p.x,0,p.z);scene.add(p.mesh);preys.push(p);
+        }
+        for(const data of v.enemies){
+          if(data.isRaider)startCampRaid();else if(data.isBear)spawnBears(1);else spawnFoxes(1);
+          const f=foxes[foxes.length-1];Object.assign(f,props(data,foeFields));
+          f.mesh.position.set(f.x,0,f.z);updateFoxHpBar(f);
+        }
+        if(v.route>=-1){returning=true;waypoint=glades[v.route]||null;}
+        showToast(()=>L('已继续上次狩猎','Hunt resumed'),'good',1.6);
+        updateHUD();drawRadar();syncOverlays();
+      }
+      resumeSlot.onclick=()=>{
+        Sound.init();
+        try{restoreHunt(saved);}
+        catch{try{localStorage.removeItem(pauseKey);}catch{}reflectSlot();startDay(dayIdx);}
+      };
+      window.addEventListener('pagehide',storePause);
+
+      const siteName=p=>L(p.zh,p.en),siteDist=p=>Math.hypot(player.x-p.x,player.z-p.z);
+      let waypoint=null,expedition,notebook={};
+      const bookKey='webstar.pinewood.solo.1';
+      try{
+        const data=JSON.parse(localStorage.getItem(bookKey));
+        if(data&&typeof data==='object')notebook=data;
+      }catch{}
+      const tasks=[
+        ['交付三种猎物','Bring home all 3 prey types',3],
+        ['交付两只知更鸟','Bring home 2 robins',2],
+        ['一次交付四只猎物','Bring 4 prey in one trip',4],
+        ['交付两只雪兔','Bring home 2 snow hares',2],
+        ['潜伏捕猎并交付三只','Deliver 3 stealth catches',3],
+        ['带着猎物回营三次','Make 3 prey deliveries',3]
+      ];
+      const missionName=i=>L(tasks[i][0],tasks[i][1]);
+      // A four-second scent holds its subject while two animals cross paths.
+      let trace=null,soundscape=null;
+      const cue=document.getElementById('hunt-cue'),caption=cue.querySelector('span');
+      function scentCue(nearest){
+        if(!nearest||sniffTimer<=0||player.carrying.length>=MAX_CARRY){
+          cue.hidden=true;trace=null;wild.sparks.visible=false;return;
+        }
+        if(!trace||!preys.includes(trace))trace=nearest;
+        const dx=trace.x-player.x,dz=trace.z-player.z,dist=Math.hypot(dx,dz)||.01;
+        const relative=Math.atan2(dx,-dz)+player.yaw,offset=Math.atan2(Math.sin(relative),Math.cos(relative));
+        const inRange=dist<7.1-player.carrying.length*.21&&Math.abs(offset)<.28&&player.pounceCd<=0&&lineIsClear(player,trace);
+        const name=PREY_TYPES[trace.type].label;
+        cue.style.setProperty('--bearing',offset+'rad');cue.classList.toggle('ready',inRange);
+        cue.hidden=false;
+        caption.textContent=(inRange?L('扑击！','Pounce! '):'')+name+' · '+Math.ceil(dist)+' m'+(trace.site&&!expedition.paid.has(trace.site)?'  +15':'');
+        const system=wild.sparks;
+        system.visible=true;system.material.opacity=Math.min(.94,sniffTimer*2);
+        const age=timeNow*2.8,span=Math.min(dist,29);
+        for(let j=0;j<48;j++){
+          const u=(j+age*4)%48/48,along=span*u;
+          const sway=.18*Math.sin(along*2.1-age)*Math.sin(u*Math.PI);
+          const h=.21+.28*u+.089*Math.sin(j*1.7+age);
+          matrixNode.position.set(player.x+(along*dx-sway*dz)/dist,h,player.z+(along*dz+sway*dx)/dist);
+          matrixNode.scale.setScalar((.021+.026*u)*(1+.32*Math.sin(j*2-age)));matrixNode.updateMatrix();
+          system.setMatrixAt(j,matrixNode.matrix);
+        }
+        system.instanceMatrix.needsUpdate=true;
+      }
+      // Filtered procedural wind, rain and stream. One short looping buffer, no audio files.
+      function quietForest(){
+        if(soundscape){soundscape.noise.stop();soundscape.out.disconnect();soundscape=null;}
+      }
+      function forestAudio(){
+        const ctx=Sound.ctx;
+        if(!ctx||Sound.muted||state!=='playing'){quietForest();return;}
+        if(!soundscape){
+          const buf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),data=buf.getChannelData(0);
+          for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+          const noise=ctx.createBufferSource(),out=ctx.createGain(),wind=ctx.createBiquadFilter(),brook=ctx.createBiquadFilter(),flow=ctx.createGain();
+          noise.buffer=buf;noise.loop=true;wind.type='lowpass';wind.Q.value=.65;
+          brook.type='bandpass';brook.frequency.value=1500;brook.Q.value=.7;
+          out.gain.value=flow.gain.value=0;
+          noise.connect(wind);wind.connect(out);noise.connect(brook);brook.connect(flow);flow.connect(out);
+          out.connect(ctx.destination);noise.start();soundscape={noise,out,wind,flow,next:0};
+        }
+        const a=soundscape,t=ctx.currentTime;if(t<a.next)return;a.next=t+.11;
+        const water=Math.max(0,1-Math.abs(player.x-riverX(player.z))/16);
+        a.wind.frequency.setTargetAtTime([290,410,1600,310,510,820][dayIdx]*(1+.22*Math.sin(timeNow*.87)),t,.22);
+        a.flow.gain.setTargetAtTime(DAYS[dayIdx].isSpring?water*.76:0,t,.17);
+        a.out.gain.setTargetAtTime([.038,.044,.043,.044,.055,.079][dayIdx]+.026*water,t,.16);
+      }
+
+      function newHunt(){
+        trace=null;cue.hidden=true;if(wild)wild.sparks.visible=false;
+        expedition={visited:new Set(),paid:new Set(),types:new Set(),birds:0,haul:0,hares:0,silent:0,trips:0,progress:0,stealth:false};
+      }
+      function bankHunt(){
+        const e=expedition,before=e.paid.size;
+        for(const p of player.carrying){
+          e.types.add(p.type);
+          if(p.type==='bird')e.birds++;
+          if(p.type==='hare')e.hares++;
+          if(p.silent)e.silent++;
+          if(p.site)e.paid.add(p.site);
+        }
+        e.trips++;e.haul=Math.max(e.haul,player.carrying.length);
+        e.progress=Math.min(tasks[dayIdx][2],[e.types.size,e.birds,e.haul,e.hares,e.silent,e.trips][dayIdx]);
+        return (e.paid.size-before)*15;
+      }
+      const taskDone=()=>expedition.progress>=tasks[dayIdx][2];
+      const earned=()=>1+Number(taskDone())+Number(expedition.paid.size>=2);
+      const stars=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+      function saveHunt(){
+        const b=notebook[dayIdx]||{};
+        notebook[dayIdx]={stars:Math.max(b.stars||0,earned()),food:Math.max(b.food||0,dayFood)};
+        notebook.next=(dayIdx+1)%6;
+        try{localStorage.setItem(bookKey,JSON.stringify(notebook));}catch{}
+        chooseDay(notebook.next);
+      }
+      function bookTitle(i){
+        const b=notebook[i];
+        document.getElementById('challenge').textContent=(b?.stars?stars(b.stars)+'   '+L('最佳 ','Best ')+b.food+'  ·  ':L('挑战  ·  ','Challenge  ·  '))+missionName(i);
+        document.querySelectorAll('#title-level-picker button').forEach((el,j)=>{
+          el.dataset.medals=notebook[j]?.stars?stars(notebook[j].stars):'';
+        });
+      }
+      function journalText(){
+        const e=expedition;
+        return (taskDone()?'✓ ':'')+missionName(dayIdx)+'  '+e.progress+'/'+tasks[dayIdx][2]+L('　·　远郊 ','  ·  Sites ')+e.paid.size+'/4';
+      }
+      function trackHunt(){
+        const e=expedition;
+        for(const p of glades){
+          if(siteDist(p)>10)continue;
+          if(waypoint===p)endGuidance();
+          if(e.visited.has(p))continue;
+          e.visited.add(p);
+          showToast(()=>siteName(p)+L('　·　嗅闻追踪，首次交付本区猎物 +15',' · Sniff for local prey. First delivery +15'),'good',3.4);
+          Sound.sniff();
+        }
+      }
+      function setTrail(p){
+        const same=waypoint===p;
+        endGuidance();
+        if(!same&&siteDist(p)>10){waypoint=p;returning=true;updateGuidance();}
+        previousMapState='playing';closeMap();
+      }
+      function drawSites(c,m,scale){
+        c.save();
+        const spring=DAYS[dayIdx].isSpring;
+        for(const p of glades){
+          const x=m+p.x*scale,y=m+p.z*scale;
+          const g=c.createRadialGradient(x,y,1,x,y,56);
+          g.addColorStop(0,p.color+'99');g.addColorStop(1,p.color+'00');mapCircle(c,x,y,56,g);
+        }
+        c.beginPath();
+        for(let z=-104;z<=104;z+=.5)c.lineTo(m+riverX(z)*scale,m+z*scale);
+        c.lineWidth=20;c.strokeStyle='#163746ac';c.stroke();
+        c.lineWidth=14;c.strokeStyle=spring?'#46999f':'#9bcdda';c.stroke();
+        c.lineWidth=2;c.strokeStyle='#e4ffffff';c.setLineDash([2,15]);c.stroke();c.setLineDash([]);
+        c.restore();
+      }
+      function stampSites(c,m,scale){
+        c.save();c.textAlign='center';c.textBaseline='middle';
+        const px=m+player.x*scale,py=m+player.z*scale;
+        glades.forEach((p,i)=>{
+          const x=m+p.x*scale,y=m+p.z*scale;
+          const active=waypoint===p,paid=expedition.paid.has(p);
+          const near=Math.hypot(px-x,py-y)<32;
+          const label=siteName(p);
+          c.font='bold 16px system-ui,sans-serif';
+          const w=c.measureText(label).width+18;
+          const tx=Math.min(458,Math.max(92,x));
+          let ty=y+(i===2?-32:32);
+          if(Math.abs(tx-px)<w/2+28&&Math.abs(ty-py)<35)ty=y+(i===2?32:-32);
+          c.fillStyle='#0b202bea';c.strokeStyle=p.color;c.lineWidth=active?2.8:1;
+          c.beginPath();c.roundRect(tx-w/2,ty-14,w,28,10);c.fill();c.stroke();
+          c.fillStyle=p.color;c.fillText(label,tx,ty);
+          mapCircle(c,x,y,near?19:14,near?null:'#0d2634',p.color,active?4:2);
+          if(!near){c.fillStyle=p.color;c.font='bold 17px system-ui';c.fillText(paid?'✓':String(i+1),x,y);}
+        });
+        c.restore();
+      }
+      const sitePanel=document.getElementById('field-sites');
+      function showSites(){
+        sitePanel.replaceChildren();
+        glades.forEach((p,i)=>{
+          const b=document.createElement('button'),t=document.createElement('b'),d=document.createElement('span');
+          b.type='button';b.style.setProperty('--ink',p.color);
+          b.setAttribute('aria-pressed',String(waypoint===p));
+          const paid=expedition.paid.has(p);
+          t.textContent=(paid?'✓ ':i+1+'  ')+siteName(p);
+          const near=siteDist(p)<=10;
+          d.textContent=near?L('已抵达','Here'):waypoint===p?L('停止引路','Stop route'):Math.round(siteDist(p))+' m  ↗';
+          b.disabled=near;b.append(t,d);b.onclick=()=>setTrail(p);sitePanel.append(b);
+        });
+        document.getElementById('field-goal').textContent=journalText();
+        document.getElementById('field-tip').textContent=L('点选猎场引路，每处首次交付 +15 食物。','Pick a route. First delivery per site earns +15 food.');
+      }
+      atlas.addEventListener('click',ev=>{
+        const r=atlas.getBoundingClientRect(),x=(ev.clientX-r.left)*550/r.width-275,y=(ev.clientY-r.top)*550/r.height-275;
+        for(const p of glades){
+          const u=x-p.x*231/WORLD_R,v=y-p.z*231/WORLD_R;
+          if(Math.abs(u)<52&&Math.abs(v)<48&&siteDist(p)>10){setTrail(p);return;}
+        }
+      });
+
       function lineIsClear(a,b){
         const dx=b.x-a.x,dz=b.z-a.z,len=dx*dx+dz*dz;
+        if(waypoint){
+          const u=len?Math.max(0,Math.min(1,-(a.x*dx+a.z*dz)/len)):0;
+          if(Math.hypot(a.x+u*dx,a.z+u*dz)<2.755)return false;
+        }
         for(const t of trees){
           const u=len?Math.max(0,Math.min(1,((t.x-a.x)*dx+(t.z-a.z)*dz)/len)):0;
           const ex=t.x-a.x-u*dx,ez=t.z-a.z-u*dz;
@@ -3829,7 +4491,8 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
             if(Math.abs(x)<=half&&Math.abs(z)<=half&&(x-t.x)**2+(z-t.z)**2<r*r)parent[key(x,z)]=-2;
           }
         }
-        const root=key(0,0);parent[root]=root;queue[0]=root;
+        if(waypoint)for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)if(i*i+j*j<=9)parent[key(i,j)]=-2;
+        const root=waypoint?key(waypoint.x,waypoint.z):key(0,0);parent[root]=root;queue[0]=root;
         let tail=1;
         for(let head=0;head<tail;head++){
           const i=queue[head],p=point(i);
@@ -3844,8 +4507,8 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         return {key,point,root,parent};
       }
       function routeHome(){
-        const here={x:player.x,z:player.z},center={x:0,z:0};
-        if(campDistance()<CAMP_R)return [here];
+        const here={x:player.x,z:player.z},center=waypoint||{x:0,z:0};
+        if(!waypoint&&campDistance()<CAMP_R)return [here];
         if(lineIsClear(here,center))return [here,center];
         if(!routeGrid)routeGrid=makeRouteGrid();
         const {key,point,root,parent}=routeGrid;
@@ -3881,7 +4544,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       trail.visible=false;trail.frustumCulled=false;scene.add(trail);
       let plannedPath=[],lastPlanTime=-100;
       function endGuidance(){
-        returning=false;trail.visible=false;homeGuide.hidden=true;
+        waypoint=null;routeGrid=null;returning=false;trail.visible=false;homeGuide.hidden=true;
         plannedPath=[];lastPlanTime=-100;
       }
       function placeTrail(path){
@@ -3890,7 +4553,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           const p=path[i-1],q=path[i],dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);
           for(;next<d&&n<32;next+=2.15){
             const x=p.x+dx*next/d,z=p.z+dz*next/d;
-            if(Math.hypot(x,z)<CAMP_R-.35)break;
+            if(!waypoint&&Math.hypot(x,z)<CAMP_R-.35)break;
             matrixNode.position.set(x,.095,z);matrixNode.scale.set(1,1,1);
             matrixNode.rotation.set(0,Math.atan2(-dx,-dz),0);matrixNode.updateMatrix();
             trail.setMatrixAt(n++,matrixNode.matrix);
@@ -3901,7 +4564,8 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       }
       function updateGuidance(){
         if(!returning)return;
-        if(campDistance()<CAMP_R){endGuidance();return;}
+        if(waypoint?siteDist(waypoint)<=10:campDistance()<CAMP_R){endGuidance();return;}
+        trail.material.color.set(waypoint?waypoint.color:0xffcf68);
         if(!plannedPath.length||timeNow-lastPlanTime>.12||
            Math.hypot(plannedPath[1].x-player.x,plannedPath[1].z-player.z)<1.2){
           plannedPath=routeHome();lastPlanTime=timeNow;placeTrail(plannedPath);
@@ -3912,7 +4576,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         const delta=Math.round(Math.atan2(Math.sin(relative),Math.cos(relative))*180/Math.PI);
         const turn=Math.abs(delta)<8?L("向前走","Straight ahead"):(delta>0?L("向右转 ","Turn right "):L("向左转 ","Turn left "))+Math.abs(delta)+'°';
         const meters=Math.ceil(campDistance()-CAMP_R);
-        const status=EN?(turn+'<span>'+meters+' m to camp</span>'):(turn+'<span>距营地边界 '+meters+' 米</span>');
+        const status=waypoint?turn+'<span>'+siteName(waypoint)+' · '+Math.ceil(siteDist(waypoint))+' m</span>':EN?(turn+'<span>'+meters+' m to camp</span>'):(turn+'<span>距营地边界 '+meters+' 米</span>');
         if(homeGuide.innerHTML!==status)homeGuide.innerHTML=status;
         homeGuide.hidden=false;
       }
@@ -3994,11 +4658,12 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           c.strokeStyle='#b8d1c719';c.lineWidth=1;c.stroke();
         }
         c.setLineDash([4,6]);
-        for(let d=20;d<=60;d+=20)mapCircle(c,m,m,d*scale,null,'#d4f6ee41',1.25);
+        for(let d=20;d<WORLD_R;d+=20)mapCircle(c,m,m,d*scale,null,'#d4f6ee41',1.25);
         c.setLineDash([]);c.strokeStyle='#e1f4f039';c.lineWidth=1;
         c.beginPath();c.moveTo(m,0);c.lineTo(m,550);c.moveTo(0,m);c.lineTo(550,m);c.stroke();
+        drawSites(c,m,scale);
         for(const t of trees){
-          const x=m+scale*t.x,y=m+scale*t.z,h=6.9*t.s;
+          const x=m+scale*t.x,y=m+scale*t.z,h=(t.rock?0:4.9)*t.s;if(!h)continue;
           c.save();c.translate(x,y);
           c.fillStyle='#081e26a8';c.fillRect(-1.15,0,2.3,h);
           for(let j=0;j<2;j++){
@@ -4010,13 +4675,13 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           c.restore();
         }
         const path=routeHome();
-        if(!inside){
+        if(waypoint||!inside){
           c.beginPath();path.forEach(p=>c.lineTo(m+scale*p.x,m+scale*p.z));
           c.lineCap='round';c.lineJoin='round';c.strokeStyle='#0b212ad9';c.lineWidth=7;c.stroke();
-          c.setLineDash([5,7]);c.strokeStyle='#ffdc80';c.lineWidth=3.6;c.stroke();c.setLineDash([]);
+          c.setLineDash([5,7]);c.strokeStyle=waypoint?waypoint.color:'#ffdc80';c.lineWidth=3.6;c.stroke();c.setLineDash([]);
         }
         c.restore();
-        drawCompass(c,m,261,22);
+        stampSites(c,m,scale);showSites();drawCompass(c,m,261,22);
         mapCircle(c,m,m,CAMP_R*scale,'#8a4b26bd','#ffce73',2.5);
         mapCircle(c,m,m,9,'#ff9c38','#fff1d0',2);
         const aim=-player.yaw;
@@ -4043,6 +4708,10 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         document.getElementById('map-bearing').textContent=reading;
         document.querySelector('.map-help').textContent=EN?('North is up. West is left. '+(inside?'The blue arrow shows your heading. The orange circle is camp.':'Follow the gold trail home. Turn on directions for arrows on the ground.')):(inside?'上北下南，左西右东。蓝色箭头是你的朝向，橙圈内是营地。':'上北下南，左西右东。沿金色虚线回营，开启指引后可跟随地面箭头。');
         mapAction.textContent=EN?(inside?(previousMapState==='paused'?'Back to pause menu':'Resume hunt'):(returning?'Hide route home':'Show route home')):(inside?(previousMapState==='paused'?'返回暂停菜单':'继续狩猎'):(returning?'关闭回营指引':'开启回营指引'));
+        if(waypoint){
+          mapAction.textContent=inside?L('停止引路','Stop route'):L('改为回营','Route home instead');
+          document.querySelector('.map-help').textContent=L('上北下南，左西右东。跟随彩色箭头前往猎场。','North is up. Follow the colored arrows to your hunting ground.');
+        }
         atlas.setAttribute('aria-label',document.getElementById('map-position').textContent+L("。",". ")+reading+L("。上北下南，左西右东。",". North is up, south is down, west is left and east is right."));
       }
       function openMap(){
@@ -4067,7 +4736,10 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeMap();
       });
       mapAction.addEventListener('click',()=>{
-        if(campDistance()>=CAMP_R){
+        if(waypoint){
+          endGuidance();previousMapState='playing';
+          if(campDistance()>=CAMP_R){returning=true;updateGuidance();}
+        }else if(campDistance()>=CAMP_R){
           if(returning)endGuidance();
           else{returning=true;updateGuidance();}
           previousMapState='playing';
@@ -4192,7 +4864,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         setTimeout(()=>slash.classList.remove('show'),f.isBear?240:180);
         const name=f.isBear?'棕熊':'红狐';
         const dropped=player.carrying.pop();
-        if(dropped)spawnPrey(dropped.type);
+        if(dropped)spawnPrey(dropped.type,dropped.site);
         showToast(()=>EN?((f.isBear?'Brown bear':'Red fox')+' hit you! −'+(f.isBear?32:24)+' HP'+(dropped?' · Dropped a '+PREY_TYPES[dropped.type].label:'')):(name+'击中你，生命 −'+(f.isBear?32:24)+(dropped?'，掉落了'+PREY_TYPES[dropped.type].label:'')),'bad',1.6);
         const d=Math.hypot(player.x-f.x,player.z-f.z);
         const ang=d>.001?Math.atan2(player.x-f.x,player.z-f.z):f.angle;
@@ -4366,18 +5038,20 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         player.z += vz * dt;
 
         resolveObstacles(player,.72);
-        const distOrigin=Math.hypot(player.x,player.z);
+        const distOrigin=Math.hypot(player.x,player.z);trackHunt();
         // Camera first-person eye height (low cat perspective!)
         const isRunning = mag > 0.72 && !player.crouch;
-        const targetEyeY = player.pounceTimer > 0 ? 1.88 : (player.crouch ? 0.72 : 1.5);
+        const flight=Math.max(0,player.pounceTimer/.28);
+        const lift=4*flight*(1-flight);
+        const targetEyeY=(player.crouch?.8:1.47)+lift*.55;
         const targetFov = isRunning ? 71 : (player.crouch ? 61 : 66);
         camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
         camera.updateProjectionMatrix();
         const bobY = Math.hypot(vx, vz) > 0.6 && player.pounceTimer <= 0 ? Math.sin(bobPhase) * (isRunning ? 0.13 : 0.07) : 0;
-        camera.position.set(player.x, targetEyeY + bobY, player.z);
+        camera.position.set(player.x,THREE.MathUtils.lerp(camera.position.y,targetEyeY+bobY*.52,1-Math.exp(-dt*18)),player.z);
         camera.rotation.order = 'YXZ';
         camera.rotation.y = player.yaw;
-        camera.rotation.x = player.pitch + (player.pounceTimer > 0 ? -0.14 : 0);
+        camera.rotation.x = player.pitch - .074*lift;
 
 
         if (!raidActive && DAYS[dayIdx].allowRaid) {
@@ -4485,17 +5159,18 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         // Camp warmth & delivering prey
         const cfg = DAYS[dayIdx];
         if (distOrigin < CAMP_R) {
-          if(returning)endGuidance();
+          if(returning&&!waypoint)endGuidance();
           player.warmth = Math.min(100, player.warmth + (22 + restingCount * 4.5) * dt);
           if (hp < 100) hp = Math.min(100, hp + (14 + restingCount * 3) * dt);
           lives = Math.max(1, Math.ceil(hp / 34));
           if (player.carrying.length > 0) {
-            let sumFood = 0;
+            const bonus=bankHunt();
+            let sumFood=bonus;
             const n = player.carrying.length;
             player.carrying.forEach((c) => {
               sumFood += c.food;
               if (caughtCounts[c.type] !== undefined) caughtCounts[c.type] += 1;
-              spawnPrey();
+              spawnPrey(c.site?c.type:null,c.site);
             });
             dayFood += sumFood;
             totalFood += sumFood;
@@ -4503,7 +5178,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
             totalCaught += n;
             player.carrying = [];
             Sound.deliver();
-            showToast(()=>EN?('Prey delivered: '+n+' · +'+sumFood+' food'):(`交付 ${n} 只猎物！猎物堆 +${sumFood}`),'good',2.0);
+            showToast(()=>L('交付 '+n+' 只猎物　+'+sumFood+' 食物','Delivered '+n+' prey · +'+sumFood+' food')+(bonus?L('（含远郊奖励 '+bonus+'）',' (includes '+bonus+' bonus)'):''),'good',2.6);
           }
         } else {
           player.warmth = Math.max(0, player.warmth - cfg.coldRate * (player.crouch ? 1.12 : 1.0) * dt);
@@ -4526,9 +5201,10 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
 
           const catchDist = player.pounceTimer > 0 ? 2.9 : 1.75;
           if (player.carrying.length < MAX_CARRY && d < catchDist && (player.pounceTimer > 0 || !p.fleeing)) {
-            player.carrying.push({ type: p.type, food: spec.food, label: spec.label });
+            player.carrying.push({ type: p.type, silent:player.crouch||(player.pounceTimer>0&&expedition.stealth),site:p.site, food: spec.food, label: spec.label });
             Sound.catchPrey();
-            const fullHint =()=>EN?(player.carrying.length>=MAX_CARRY?'Full! Return to camp.':'Room for '+(MAX_CARRY-player.carrying.length)+' more.'):(player.carrying.length >= MAX_CARRY ? `已抓满，快回${DAYS[dayIdx].isSpring ? '营地' : '篝火'}！` : `还可再抓 ${MAX_CARRY - player.carrying.length} 只`);
+            const area=p.site;
+            const fullHint =()=>area&&!expedition.paid.has(area)?siteName(area)+L(' · 带回营地领取奖励',' · Return for bonus'):EN?(player.carrying.length>=MAX_CARRY?'Full! Return to camp.':'Room for '+(MAX_CARRY-player.carrying.length)+' more.'):(player.carrying.length >= MAX_CARRY ? `已抓满，快回${DAYS[dayIdx].isSpring ? '营地' : '篝火'}！` : `还可再抓 ${MAX_CARRY - player.carrying.length} 只`);
             showToast(()=>EN?('Caught a '+spec.label+' (+'+spec.food+')! '+fullHint()):(`扑到了${spec.label}(+${spec.food})！${fullHint()}`),'good',1.6);
             removeModel(p.mesh);
             preys.splice(i, 1);
@@ -4545,27 +5221,21 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
             p.wandTimer -= dt;
             if (p.wandTimer <= 0) { p.wandTimer = 1.5 + Math.random() * 2; p.angle += (Math.random() - 0.5) * 1.8; }
           }
+          if(!p.fleeing&&p.site&&Math.hypot(p.x-p.site.x,p.z-p.site.z)>16)p.angle=Math.atan2(p.site.x-p.x,p.site.z-p.z);
           p.keepOut=CAMP_R+2;
           const speed=p.fleeing?spec.speed:1.4;
           const distance=walk(p,.58,speed*dt);
           movePrey(p,distance,speed,dt);
         }
-        if (preys.length < 18) spawnPrey();
-
-        // Scent line to closest prey when sniffing
-        if (sniffTimer > 0 && closestPrey) {
-          scentLineMat.opacity = Math.min(0.85, sniffTimer * 0.45);
-          const sp = scentLine.geometry.attributes.position.array;
-          sp[0] = player.x; sp[1] = 0.35; sp[2] = player.z;
-          sp[3] = closestPrey.x; sp[4] = 0.45; sp[5] = closestPrey.z;
-          scentLine.geometry.attributes.position.needsUpdate = true;
-        } else {
-          scentLineMat.opacity = 0;
-        }
+        
 
         updateEnemies(dt,isRunning);
         if(state!=='playing')return;
-        if(present){updateHUD();drawRadar();}
+        if(present){
+          wild.step();forestAudio();scentCue(closestPrey);updateHUD();drawRadar();
+          const cutoff=Math.min(65,2.12/scene.fog.density);
+          for(const p of preys)p.mesh.visible=Math.hypot(p.x-player.x,p.z-player.z)<cutoff;
+        }
       }
 
       // ---------- Circular 360° Joystick Wiring ----------
@@ -4711,6 +5381,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
           b.classList.toggle('active', Number(b.dataset.day) === dayIdx);
           b.setAttribute('aria-pressed',String(Number(b.dataset.day)===dayIdx));
         });
+        document.getElementById('pause-goal').textContent=journalText()+(saved?.key===runKey?L('\n已在此浏览器存档','\nSaved on this browser'):'');
         const pd = document.getElementById('pause-desc');
         if (pd && DAYS[dayIdx]) {
           const cfg = DAYS[dayIdx];
@@ -4746,7 +5417,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       const guide = document.getElementById('guide');
       document.getElementById('guide-open').onclick=()=>guide.showModal();
       function chooseDay(i){
-        selectedStartDay=i;
+        selectedStartDay=i;bookTitle(i);
         const d=DAYS[i];
         document.querySelectorAll('#title-level-picker button').forEach((b,j)=>{
           b.classList.toggle('active',i===j);
@@ -4755,7 +5426,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         document.getElementById('mission').innerHTML=EN?('Goal: <b>'+d.target+'</b> food · '+(d.isBlizzard?'No predators · Limited radar':d.foxes+' red '+(d.foxes===1?'fox':'foxes')+' · '+(d.bears?d.bears+' brown bears':'No bears'))):(`目标 <b>${d.target}</b> 食物　·　${d.isBlizzard?'无天敌　·　雷达受限':d.foxes+' 只红狐　·　'+(d.bears?d.bears+' 只棕熊':'无棕熊')}`);
         startBtnEl.setAttribute('aria-label',L('开始狩猎 · 第 '+d.day+' 天 · ','Start hunt · Day '+d.day+' · ')+d.name);
       }
-      chooseDay(0);
+      chooseDay(Number.isInteger(notebook.next)&&DAYS[notebook.next]?notebook.next:0);
       document.getElementById('title-level-picker').addEventListener('click',e=>{
         const btn=e.target.closest('button'); if(btn)chooseDay(+btn.dataset.day);
       });
@@ -4869,7 +5540,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
 
       btnMute.addEventListener('click', () => {
         Sound.init();
-        Sound.muted = !Sound.muted;
+        Sound.muted = !Sound.muted;if(Sound.muted)quietForest();
         btnMute.innerHTML=glyph(Sound.muted?'mute':'sound');btnMute.setAttribute('aria-pressed',String(Sound.muted));
       });
 
@@ -5297,6 +5968,8 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
       const jobLabelsZH=Object.fromEntries(Object.entries(catJobs).map(([k,v])=>[k,v[0]]));
       const ordersZH={...ordersN},messagesZH={...phrasesN};
       function updateLanguage(){
+        reflectSlot();elN('explore-h').textContent=L('远郊猎场与星级','Hunting grounds and stars');
+        elN('explore-p').textContent=L('点地图上的猎场，跟随箭头。北边多兔，东边多鸟，西边多田鼠，南边三种都有。每关从各猎场首次带回猎物可多得 15 食物。通关得一星，完成当日挑战、从两处不同猎场交付猎物各加一星。最高星级与下一关保存在本浏览器。','Choose a site on the map and follow the arrows. Find hares north, robins east, voles west and all three south. The first delivery from each site adds 15 food per day. Earn a star for winning, one for the daily challenge and one for delivering prey from two sites. Your best stars and next day are saved on this browser.');
         DAYS.forEach((d,i)=>{d.name=L(levelNames[i],levelNamesEN[i]);});
         document.querySelectorAll('.level-picker .level-btn').forEach(btn=>{
           const i=Number(btn.dataset.day);
@@ -5327,7 +6000,7 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
         if(clanPanel.classList.contains('show'))renderClanPanel();
         if(state==='paused')syncPausePicker();
         if(state==='map')drawAtlas();
-        if(state==='playing'){updateHUD();drawRadar();updateGuidance();}
+        if(state==='playing'){updateHUD();drawRadar();updateGuidance();if(trace)scentCue(trace);}
         if(state==='day_clear')renderDayClear(DAYS[dayIdx]);
         if(state==='won'||state==='lost')renderEnding(state==='won',lastEnding);
         if(net.room){
