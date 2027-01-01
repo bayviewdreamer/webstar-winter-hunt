@@ -3865,6 +3865,164 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         g.userData.shadow.material.opacity=1-.66*lift;
       }
 
+      // Choose an open lane a few metres ahead, before touching a trunk or
+      // hitting the edge of the forest. Replan on a timer, not on every frame.
+      function escapeLane(p,aim,lead){
+        const margin=WORLD_R-1.65,inner=CAMP_R+2.2;
+        const local=[];
+        for(const t of trees){
+          const x=t.x-p.x,z=t.z-p.z,r=t.r+.69;
+          if(x*x+z*z<(lead+r)**2)local.push(t);
+        }
+        let best=-Infinity,heading=aim;
+        for(const delta of [0,.48,-.48,.89,-.89,1.36,-1.36,1.8,-1.8,2.36,-2.36,Math.PI]){
+          const a=aim+delta*p.jink,x=Math.sin(a),z=Math.cos(a);
+          let free=lead;
+          for(const t of local){
+            const dx=t.x-p.x,dz=t.z-p.z,u=dx*x+dz*z;
+            if(u<=0)continue;
+            const across=dx*z-dz*x,r=t.r+.69;
+            if(Math.abs(across)<r)free=Math.min(free,Math.max(0,u-Math.sqrt(r*r-across*across)));
+          }
+          const end=Math.hypot(p.x+x*free,p.z+z*free);
+          const edge=end>margin||end<inner;
+          const score=free/lead*3.5-Math.abs(delta)*.78-(edge?4:0)-.13*Math.abs(angleDelta(p.angle,a));
+          if(score>best){best=score;heading=a;}
+          if(delta===0&&!edge&&free===lead)break;
+        }
+        return heading;
+      }
+      function rootShelter(p,away){
+        let pick=null,best=Infinity;
+        for(const t of trees){
+          const x=t.x-p.x,z=t.z-p.z;
+          if(Math.abs(x)>9||Math.abs(z)>9)continue;
+          const d=Math.hypot(x,z),a=Math.atan2(x,z),err=angleDelta(away,a);
+          if(d<t.r+1.1||d>9||Math.abs(err)>1.16)continue;
+          const cost=d+3*Math.abs(err);
+          if(cost<best){
+            // Aim for the sheltered flank rather than the centre of the tree.
+            const flank=a+(err>0?-1:1)*1.84;
+            const sx=t.x+Math.sin(flank)*(t.r+.91),sz=t.z+Math.cos(flank)*(t.r+.91);
+            if(Math.hypot(sx,sz)>WORLD_R-2||Math.hypot(sx,sz)<CAMP_R+2.5)continue;
+            best=cost;pick={x:sx,z:sz};
+          }
+        }
+        if(pick){p.hideX=pick.x;p.hideZ=pick.z;}
+      }
+      function advancePrey(p,dx,dz,d,noise,dt){
+        const spec=PREY_TYPES[p.type],hare=p.type==='hare',bird=p.type==='bird';
+        const mouse=!hare&&!bird,S=THREE.MathUtils.smoothstep;
+        if(p.jink===undefined){
+          p.jink=Math.sin(p.x*8+p.z*3)>0?1:-1;
+          p.nextPlan=0;p.alarmAge=0;p.calm=0;p.beatTime=p.hopPhase;
+          p.escapeYaw=p.angle;p.bank=0;p.flight=0;p.idlePause=0;
+        }
+        const near=d<spec.fleeDist*noise;
+        if(near&&!p.fleeing){
+          p.fleeing=true;p.alarmAge=0;p.nextPlan=0;p.idlePause=0;
+          p.hopPhase=0;p.jink*=-1;
+          p.hideX=p.hideZ=undefined;
+        }
+        const away=Math.atan2(dx,dz);
+        p.calm=near?(bird?.74:hare?.46:.27):Math.max(0,p.calm-dt);
+        if(!near&&!p.calm)p.fleeing=false;
+        p.nextPlan-=dt;
+        p.idlePause=Math.max(0,p.idlePause-dt);
+        let rate=1.4;
+        if(p.fleeing){
+          const age=p.alarmAge+=dt;
+          const brace=hare?.105:bird?.095:.048;
+          if(p.nextPlan<=0){
+            let wanted=away;
+            if(hare){
+              // Change direction on alternate bounds, keeping the airborne arc intact.
+              p.jink*=-1;
+              wanted+=p.jink*(d<5?.79:.49);
+              p.nextPlan=age<.15?.68:.54;
+            }else if(bird){
+              wanted+=p.jink*(.33+.19*Math.sin(age*3.1));
+              p.nextPlan=.26;
+            }else{
+              if(p.hideX===undefined)rootShelter(p,away);
+              if(p.hideX!==undefined){
+                const x=p.hideX-p.x,z=p.hideZ-p.z;
+                if(Math.hypot(x,z)<.83||x*dx+z*dz<0){
+                  if(d>3.6)p.idlePause=.14;
+                  p.hideX=p.hideZ=undefined;p.jink*=-1;
+                }else wanted=Math.atan2(x,z);
+              }
+              if(p.hideX===undefined){
+                p.jink*=-1;wanted+=p.jink*.54;
+              }
+              p.nextPlan=.215;
+            }
+            p.escapeYaw=escapeLane(p,wanted,hare?4.6:bird?4.2:2);
+          }
+          const error=angleDelta(p.angle,p.escapeYaw);
+          p.angle+=error*(1-Math.exp(-dt*(age<brace?33:bird?6:hare?14:22)));
+          rate=spec.speed*S(age,brace,brace+(bird?.26:.13));
+          if(mouse)rate*=.9+.1*Math.cos(age*21);
+          if(hare)rate*=.89+.11*Math.sin(p.hopPhase-.6);
+          if(player.pounceTimer>.1&&d<6.6)rate*=.48;
+          if(p.idlePause>0&&d>3.6)rate=0;
+        }else{
+          p.alarmAge=0;
+          p.wandTimer-=dt;
+          if(p.wandTimer<=0){
+            p.wandTimer=.96+Math.random()*(hare?2.8:1.8);
+            p.idlePause=(mouse?.21:bird?.45:.74)+Math.random()*.51;
+            p.escapeYaw=p.angle+(Math.random()-.5)*1.9;
+          }
+          if(p.site&&Math.hypot(p.x-p.site.x,p.z-p.site.z)>16)p.escapeYaw=Math.atan2(p.site.x-p.x,p.site.z-p.z);
+          if(p.idlePause>0)rate=0;
+          else p.angle+=angleDelta(p.angle,p.escapeYaw)*(1-Math.exp(-dt*4));
+        }
+        const before=p.heading??p.angle;
+        p.keepOut=CAMP_R+2;
+        const distance=rate>0?walk(p,.58,rate*dt):0;
+        if(rate>1&&distance<rate*dt*.29){p.nextPlan=0;p.escapeYaw=p.angle;}
+        movePrey(p,distance,Math.max(.01,rate),dt);
+        const r=p.mesh.userData.critter,body=r.body;
+        const age=p.alarmAge,still=!p.fleeing&&p.idlePause>0;
+        const listen=p.fleeing?1-S(age,.06,.25):0;
+        p.bank+=(THREE.MathUtils.clamp(angleDelta(before,p.heading)/dt,-4,4)-p.bank)*(1-Math.exp(-9*dt));
+        p.beatTime+=dt;
+        if(hare){
+          body.rotation.x=-p.bank*.065;
+          body.position.y-=listen*.053;
+          r.head.rotation.y=(still?.32*Math.sin(p.beatTime*3):0)+p.bank*.042;
+          for(const s of [-1,1]){
+            r['ear'+s].rotation.z+=still?.21*Math.sin(4*p.beatTime+s*1.4):-.22*listen;
+          }
+        }else if(mouse){
+          body.rotation.x=-p.bank*.032;
+          r.tail.rotation.y+=p.bank*.115;
+          r.head.rotation.y+=still?.29*Math.sin(12*p.beatTime):p.bank*.061;
+          r.head.rotation.z+=listen*.34+(still?.106*Math.sin(14*p.beatTime):0);
+        }else{
+          const airborne=p.fleeing?S(age,.085,.46):0;
+          p.flight+=(airborne-p.flight)*(1-Math.exp(-dt*(airborne>p.flight?14:5.4)));
+          const a=p.flight,flapTime=p.beatTime*36,glide=a*S(age,.55,.9)*S(Math.sin(age*4),-.05,.56);
+          const flap=Math.sin(flapTime)*(1-glide);
+          body.position.y=body.position.y*(1-a)+a*(1.25+.22*Math.sin(age*3.65)+.047*flap);
+          body.rotation.x=-p.bank*.15*a;
+          body.rotation.z+=.27*listen+.18*a-.28*glide+.12*(1-airborne)*a;
+          r.head.rotation.z-=still?.54*Math.max(0,Math.sin(p.beatTime*9))**5:0;
+          r.tail.rotation.z+=a*.12-glide*.17;
+          const spread=Math.max(a,p.fleeing?S(age,.03,.15)*(1-S(age,.15,.46)):0);
+          for(const s of [-1,1]){
+            const wing=r['wing'+s];
+            wing.visible=spread>.02;
+            wing.scale.z=Math.max(.018,spread);
+            wing.rotation.x=-s*(.18+flap*.95-.14*glide);
+            wing.rotation.y=-s*.46*(1-spread);
+            r['fold'+s].scale.set(1-.47*spread,1-.69*spread,1-.37*spread);
+            r['leg'+s].rotation.z=-1.05*a-.12*(1-a);
+          }
+          p.mesh.userData.shadow.material.opacity=Math.max(.17,1-body.position.y*.59);
+        }
+      }
       function buildFoxMesh(){return predator(false);}
       function buildBearMesh(){return predator(true);}
       function predator(bear){
@@ -4793,7 +4951,9 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
              !Number.isInteger(v.route)||v.route< -2||v.route>=glades.length||
              !v.cats.every(c=>['hunt','rest','patrol'].includes(c.task)&&numeric(c,'ang huntTimer heading')&&
                optional(c,'catAtkCd phase strike')&&optional(c,'strikeSide',s=>s===1||s===-1)&&optional(c,'huntState',mode=>['out','return','rest'].includes(mode)))||
-             !v.animals.every(p=>numeric(p,'angle wandTimer hopPhase')&&optional(p,'heading alert')&&optional(p,'fleeing',flag))||
+             !v.animals.every(p=>numeric(p,'angle wandTimer hopPhase')&&optional(p,'heading alert')&&optional(p,'fleeing',flag)&&
+               (p.jink===undefined||((p.jink===1||p.jink===-1)&&numeric(p,'nextPlan alarmAge calm beatTime escapeYaw bank flight idlePause')&&
+                p.flight>=0&&p.flight<=1&&((p.hideX===undefined&&p.hideZ===undefined)||numeric(p,'hideX hideZ')))))||
              !v.bag.every(p=>optional(p,'silent',flag))||
              v.enemies.filter(f=>f.isRaider).length>1||
              !v.enemies.every(f=>optional(f,'patrolAngle atkCd atkAnim hurtTimer runPhase progress facing spin pursuitSpeed gait bound')&&optional(f,'swipePaw',s=>s===1||s===-1)&&
@@ -4844,7 +5004,8 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
       }
       const heroFields='x z pitch yaw invuln warmth pounceCd pounceTimer';
       const catFields='x z heading task ang huntTimer huntState catAtkCd phase strike strikeSide';
-      const preyFields='x z angle wandTimer hopPhase type fleeing heading alert';
+      const preyMotion='jink nextPlan alarmAge calm beatTime escapeYaw bank flight idlePause hideX hideZ';
+      const preyFields='x z angle wandTimer hopPhase type fleeing heading alert '+preyMotion;
       const foeFields='x z angle patrolAngle homeX homeZ hp enteredCamp atkCd isBear isRaider chasing atkAnim atkDidHit atkTargetPlayer hurtTimer runPhase progress facing spin pursuitSpeed gait bound swipePaw';
       const saveBadge=document.getElementById('solo-save'),retrySave=document.getElementById('save-retry');
       let saveIssue='';
@@ -6099,20 +6260,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           }
 
           if(matches&&d<closestDist){closestDist=d;closestPrey=p;}
-          if (d < spec.fleeDist * noiseMult && player.pounceTimer <= 0.1) {
-            p.fleeing = true;
-            p.angle = Math.atan2(dx, dz);
-
-          } else {
-            p.fleeing = false;
-            p.wandTimer -= dt;
-            if (p.wandTimer <= 0) { p.wandTimer = 1.5 + Math.random() * 2; p.angle += (Math.random() - 0.5) * 1.8; }
-          }
-          if(!p.fleeing&&p.site&&Math.hypot(p.x-p.site.x,p.z-p.site.z)>16)p.angle=Math.atan2(p.site.x-p.x,p.site.z-p.z);
-          p.keepOut=CAMP_R+2;
-          const speed=p.fleeing?spec.speed:1.4;
-          const distance=walk(p,.58,speed*dt);
-          movePrey(p,distance,speed,dt);
+          advancePrey(p,dx,dz,d,noiseMult,dt);
         }
         
 
