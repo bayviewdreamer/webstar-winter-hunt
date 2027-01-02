@@ -3965,6 +3965,70 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
 
       // Choose an open lane a few metres ahead, before touching a trunk or
       // hitting the edge of the forest. Replan on a timer, not on every frame.
+      const bankRoom=p=>p.type==='hare'?.72:p.type==='mouse'?.41:.46;
+      const openWater=()=>!net.loaded&&DAYS[dayIdx].isSpring;
+      const nearBrook=(x,z,margin)=>x>48-margin&&x<72+margin&&openWater()&&inStream(x,z,margin);
+      function dryRoute(p,x,z){
+        if(!openWater()||Math.max(x,p.x)<48||Math.min(x,p.x)>72)return true;
+        const n=Math.ceil(Math.hypot(x-p.x,z-p.z)/.42);
+        const margin=bankRoom(p);
+        for(let k=1;k<=n;k++){
+          if(inStream(p.x+(x-p.x)*k/n,p.z+(z-p.z)*k/n,margin))return false;
+        }
+        return true;
+      }
+      // Pre-9 saves can contain animals standing in the old river. Relocate
+      // just those animals once, preserving a bird already in mid-flight.
+      function restoreBank(p){
+        if(!nearBrook(p.x,p.z,bankRoom(p)))return;
+        if(p.type==='bird'&&p.flight>=.5){
+          p.mesh.userData.critter.body.position.y=p.flight*1.25;return;
+        }
+        const side=p.x<riverX(p.z)?-1:1;
+        for(let step=0;step<=14;step++){
+          const z=p.z-Math.sign(p.z)*step*.5;
+          for(const dir of [side,-side]){
+            const x=riverX(z)+dir*(halfCreek(z)+bankRoom(p)+.32);
+            if(Math.hypot(x,z)>WORLD_R-1.5||trees.some(t=>Math.hypot(x-t.x,z-t.z)<t.r+.72))continue;
+            p.x=x;p.z=z;p.nextPlan=0;p.hideX=p.hideZ=undefined;return;
+          }
+        }
+      }
+      function alongBank(p){
+        const side=Math.sign(p.x-riverX(p.z))||1;
+        const edge=z=>riverX(z)+side*halfCreek(z);
+        const slope=(edge(p.z+.1)-edge(p.z-.1))*5;
+        const dot=slope*Math.sin(p.angle)+Math.cos(p.angle);
+        let dir=Math.abs(dot)<.09?p.jink:Math.sign(dot);
+        const travel=dir*(p.x*slope+p.z);
+        if(Math.hypot(p.x,p.z)>WORLD_R-3&&travel>0)dir=-dir;
+        const outward=p.type==='mouse'?.36:.24;
+        return Math.atan2(dir*slope+side*outward,dir-side*slope*outward);
+      }
+      function bankStep(p,step){
+        const x=p.x,z=p.z;
+        if(!nearBrook(x,z,3.4))return step>0?walk(p,.58,step):0;
+        const bird=p.type==='bird';
+        if(bird&&p.flight>=.5)return step>0?walk(p,.58,step):0;
+        if(inStream(x,z,bankRoom(p))){restoreBank(p);return 0;}
+        if(!step)return 0;
+        const lead=Math.max(step,p.type==='hare'?1.42:.91);
+        if(!dryRoute(p,x+Math.sin(p.angle)*lead,z+Math.cos(p.angle)*lead)){
+          // Wait for lift before crossing. A grounded bird also avoids the bank.
+          if(bird&&p.fleeing)return 0;
+          p.escapeYaw=alongBank(p);
+          p.angle+=angleDelta(p.angle,p.escapeYaw)*Math.min(1,step*2.6);
+          p.nextPlan=.17;p.hideX=p.hideZ=undefined;
+        }
+        const dist=walk(p,.58,step);
+        if(!inStream(p.x,p.z,bankRoom(p)))return dist;
+        // Collisions can redirect a step after planning. Retry along the
+        // tangent rather than projecting the animal through the channel.
+        p.x=x;p.z=z;p.angle=p.escapeYaw=alongBank(p);
+        const retry=walk(p,.58,step);
+        if(!inStream(p.x,p.z,bankRoom(p)))return retry;
+        p.x=x;p.z=z;return 0;
+      }
       function escapeLane(p,aim,lead){
         const margin=WORLD_R-1.65,inner=CAMP_R+2.2;
         const local=[];
@@ -3983,7 +4047,8 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
             if(Math.abs(across)<r)free=Math.min(free,Math.max(0,u-Math.sqrt(r*r-across*across)));
           }
           const end=Math.hypot(p.x+x*free,p.z+z*free);
-          const edge=end>margin||end<inner;
+          const edge=end>margin||end<inner||
+            (p.type!=='bird'&&!dryRoute(p,p.x+x*free,p.z+z*free));
           const score=free/lead*3.5-Math.abs(delta)*.78-(edge?4:0)-.13*Math.abs(angleDelta(p.angle,a));
           if(score>best){best=score;heading=a;}
           if(delta===0&&!edge&&free===lead)break;
@@ -4003,6 +4068,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
             const flank=a+(err>0?-1:1)*1.84;
             const sx=t.x+Math.sin(flank)*(t.r+.91),sz=t.z+Math.cos(flank)*(t.r+.91);
             if(Math.hypot(sx,sz)>WORLD_R-2||Math.hypot(sx,sz)<CAMP_R+2.5)continue;
+            if(!dryRoute(p,sx,sz))continue;
             best=cost;pick={x:sx,z:sz};
           }
         }
@@ -4078,7 +4144,16 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         }
         const before=p.heading??p.angle;
         p.keepOut=CAMP_R+2;
-        const distance=rate>0?walk(p,.58,rate*dt):0;
+        // Keep wings extended until the feet have cleared the opposite bank.
+        const crossing=bird&&p.flight>=.5&&nearBrook(p.x,p.z,1.05);
+        if(crossing&&!p.fleeing){
+          const heading=Math.sin(p.angle);
+          let side=Math.abs(heading)>.22?Math.sign(heading):Math.sign(p.x-riverX(p.z))||1;
+          if(Math.hypot(p.x,p.z)>WORLD_R-3)side=-1;
+          p.angle+=angleDelta(p.angle,side*Math.PI/2)*(1-Math.exp(-dt*7));
+          p.escapeYaw=p.angle;p.idlePause=0;rate=spec.speed*.84;
+        }
+        const distance=bankStep(p,rate*dt);
         if(rate>1&&distance<rate*dt*.29){p.nextPlan=0;p.escapeYaw=p.angle;}
         movePrey(p,distance,Math.max(.01,rate),dt);
         const r=p.mesh.userData.critter,body=r.body;
@@ -4099,7 +4174,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           r.head.rotation.y+=still?.29*Math.sin(12*p.beatTime):p.bank*.061;
           r.head.rotation.z+=listen*.34+(still?.106*Math.sin(14*p.beatTime):0);
         }else{
-          const airborne=p.fleeing?S(age,.085,.46):0;
+          const airborne=crossing?1:p.fleeing?S(age,.085,.46):0;
           p.flight+=(airborne-p.flight)*(1-Math.exp(-dt*(airborne>p.flight?14:5.4)));
           const a=p.flight,flapTime=p.beatTime*36,glide=a*S(age,.55,.9)*S(Math.sin(age*4),-.05,.56);
           const flap=Math.sin(flapTime)*(1-glide);
@@ -5294,6 +5369,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         });
         for(const data of v.animals){
           const p={...props(data,preyFields),site:glades[data.site],mesh:buildPreyMesh(data.type)};
+          restoreBank(p);
           p.mesh.position.set(p.x,0,p.z);scene.add(p.mesh);preys.push(p);
         }
         for(const data of v.enemies){
