@@ -108,3 +108,18 @@ for (const [method,kind,yaw] of [['claw',1,0],['dash',1,0],['dash',2,-Math.PI/2]
  assert.equal(events.filter(v=>v[1]==='banked').length,1)
 }
 console.log('hunt OK')
+
+// Opposing pounces and crowded spawns.
+{
+ const w=new World(),a=w.cats[0],b=w.cats[8]
+ w.setUser(0,'A');w.setUser(1,'B')
+ w.teams.forEach(t=>t.order='home')
+ Object.assign(a,{x:-3,z:0});Object.assign(b,{x:3,z:0})
+ w.command(0,'dash',-Math.PI/2);w.command(1,'dash',Math.PI/2)
+ for(let i=0;i<9;i++){w.step();assert.ok(b.x-a.x>2.54)}
+ const group=w.cats.slice(1,8)
+ group.forEach(p=>Object.assign(p,{x:0,z:12}))
+ for(let i=0;i<3;i++)w.spaceCats()
+ for(const a of group)for(const b of group)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>2.68)
+ console.log('contacts OK')
+}

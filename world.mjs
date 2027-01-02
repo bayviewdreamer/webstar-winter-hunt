@@ -54,7 +54,7 @@ export class World{
     this.teams=bases.map((base,i)=>({i,base,food:0,hp:500,order:'hunt',target:(i+1)%5,
       guestUntil:[0,0,0,0,0],alerts:[-200,-200,-200,-200,-200],name:'电脑',online:false}))
     this.cats=this.teams.flatMap(t=>Array.from({length:8},(_,k)=>({
-      ...polar(k*tau/8,k?2:0,t.base),i:t.i,k,hp:k?84:160,cd:0,down:0,job:0,
+      ...polar(k*tau/7,k?3.5:0,t.base),i:t.i,k,hp:k?84:160,cd:0,down:0,job:0,
       human:false,land:t.i,bag:0,haul:[0,0,0],lastKind:-1,input:{x:0,z:0},dash:0,jump:0,hit:0,away:0})))
     this.prey=Array.from({length:35},(_,i)=>this.animal(i%5))
   }
@@ -146,17 +146,17 @@ export class World{
       if(d<best){best=d;target=q}
     }
     if(target){
-      p.job=4;go(p,target,6.4,1.38)
-      if(best<2.35&&p.cd<=this.tick){this.hurt(target,10,p.i);p.cd=this.tick+18}
+      p.job=4;go(p,target,6.4,2.52)
+      if(best<2.99&&p.cd<=this.tick){this.hurt(target,10,p.i);p.cd=this.tick+18}
       return
     }
     const formation=p.k*tau/7
     if(raid){
       p.job=5;const b=bases[t.target]
-      go(p,polar(formation,1.8,b),6.9,.22)
+      go(p,polar(formation,2.84,b),6.9,.22)
       if(dist(p,b)<3.2&&p.cd<=this.tick){this.strike(p,9,2.5);p.cd=this.tick+19}
     }else if(t.order==='follow'&&lead.hp){
-      p.job=2;go(p,polar(formation,2.5,lead),8.5,.38)
+      p.job=2;go(p,polar(formation,3.95,lead),8.5,.38)
     }else if(hunt&&!p.bag){
       let min=100,food
       for(const q of this.prey)if(!q.sleep&&owner(q)===p.i){
@@ -170,7 +170,7 @@ export class World{
     }else{
       const home=p.bag||t.order==='home'
       p.job=home?3:0
-      go(p,polar(formation+(home?0:this.tick*.005),home?2.2:6,t.base),6,.2)
+      go(p,polar(formation+(home?0:this.tick*.005),home?3.5:6,t.base),6,.2)
     }
   }
   step(){
@@ -228,13 +228,26 @@ export class World{
         if(this.tick%20===0)p.hp=Math.min(p.k?84:160,p.hp+4)
       }
     }
-    for(let i=0;i<this.cats.length;i++)for(let j=0;j<i;j++){
-      const p=this.cats[i],q=this.cats[j]
-      if(!p.hp||!q.hp||Math.abs(p.x-q.x)>1)continue
-      const d=dist(p,q)
-      if(d>=.93)continue
-      const k=(.93-d)*.38/(d||1),x=d?(p.x-q.x)*k:.19,z=(p.z-q.z)*k
-      move(p,x,z);move(q,-x,-z)
+    this.spaceCats()
+  }
+  spaceCats(){
+    // Solve contacts on the authority, including enemies, before snapshots.
+    // The largest relative step is 1.82 m, shorter than one contact diameter.
+    for(let pass=0;pass<9;pass++){
+      let crowded=false
+      for(let i=0;i<this.cats.length;i++)for(let j=0;j<i;j++){
+        const p=this.cats[i],q=this.cats[j]
+        if(!p.hp||!q.hp||Math.abs(p.x-q.x)>2.85||Math.abs(p.z-q.z)>2.85)continue
+        const d=dist(p,q),gap=(p.i===q.i?2.76:2.59)-d
+        if(gap<.001)continue
+        const angle=(i*13+j*7)*2.4
+        const nx=d?(p.x-q.x)/d:Math.cos(angle),nz=d?(p.z-q.z)/d:Math.sin(angle)
+        const share=p.human===q.human?.5:p.human?.14:.86
+        move(p,nx*gap*share,nz*gap*share)
+        move(q,-nx*gap*(1-share),-nz*gap*(1-share))
+        crowded=true
+      }
+      if(!crowded)break
     }
   }
   snapshot(){

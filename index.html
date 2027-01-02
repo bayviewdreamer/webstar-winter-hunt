@@ -2549,6 +2549,49 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         c.tailPivot.userData.tip.rotation.z=.12*Math.sin(m.clock*2.25)+.19*m.paw.reach;
         c.carryMesh.rotation.z=.11*Math.sin(2*Math.PI*m.beat)*m.gait;
       }
+      // Predict a meeting before the two muzzles touch. Bias head-on
+      // encounters to each cat's own right, so they choose opposite lanes.
+      function avoidCats(c,aim,cruise){
+        const ux=Math.cos(aim),uz=-Math.sin(aim);
+        let deviation=0,pace=1;
+        for(let i=-1;i<clanCats.length;i++){
+          const other=i<0?player:clanCats[i];
+          if(other===c)continue;
+          const x=other.x-c.x,z=other.z-c.z,along=x*ux+z*uz,cross=ux*z-uz*x;
+          if(along<=0||along>4.4||Math.abs(cross)>2.3)continue;
+          const weight=(1-Math.abs(cross)/2.3)*Math.min(1,(4.4-along)/2.1);
+          deviation+=weight*(cross>.2?1:-1);
+          pace=Math.min(pace,1-.55*weight);
+        }
+        return [aim+THREE.MathUtils.clamp(deviation,-1.02,1.02),cruise*pace];
+      }
+      function spaceCats(){
+        // Player position stays authoritative. Re-project after each pass
+        // so a correction never places a cat inside a trunk.
+        for(let pass=0;pass<7;pass++){
+          let moved=false;
+          for(let i=0;i<clanCats.length;i++){
+            const a=clanCats[i];
+            for(let j=-1;j<i;j++){
+              const b=j<0?player:clanCats[j],x=a.x-b.x,z=a.z-b.z;
+              if(x*x+z*z>10)continue;
+              const d=Math.hypot(x,z),theta=a.homeAng+1.38*(j+1);
+              const nx=d?x/d:Math.cos(theta),nz=d?z/d:Math.sin(theta);
+              const reach=(cat,dot)=>cat.scale*(.72+.44*Math.max(0,dot)+.21*Math.max(0,-dot));
+              const ra=reach(a,-nx*Math.cos(a.heading)+nz*Math.sin(a.heading));
+              const rb=j<0?1.16:reach(b,nx*Math.cos(b.heading)-nz*Math.sin(b.heading));
+              const gap=ra+rb+.18-d;
+              if(gap<.001)continue;
+              const da=j<0?gap:gap*.5;
+              a.x+=nx*da;a.z+=nz*da;resolveObstacles(a,.92);
+              if(j>=0){b.x-=nx*da;b.z-=nz*da;resolveObstacles(b,.92);}
+              moved=true;
+            }
+          }
+          if(!moved)break;
+        }
+        for(const c of clanCats)c.mesh.position.set(c.x,fordY(c.x,c.z),c.z);
+      }
       function moveCat(c,foe,speed,dt,draw=true){
         const dx=c.targetX-c.x,dz=c.targetZ-c.z,d=Math.hypot(dx,dz);
         const rest=c.task==='rest'&&!foe,tracking=!foe&&(c.task==='patrol'||(c.task==='hunt'&&c.huntState==='out'));
@@ -2577,6 +2620,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           }
           c.bypass=blocker;
         }else c.bypass=null;
+        if(!foe&&!rest&&cruise>0)[aim,cruise]=avoidCats(c,aim,cruise);
         // Ease angular velocity and brake before a hairpin. Keep the body still when waiting.
         const err=angleDelta(c.heading,aim),limit=foe?4.55:3.65;
         const desired=Math.min(limit,Math.max(-limit,err*6.5));
@@ -6444,7 +6488,9 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           } else if (cc.task === 'patrol') {
 
             cc.carryMesh.visible = false;
-            cc.ang += dt * 0.36;
+            // A shared patrol clock maintains the seven original slots
+            // even after a change of task or a pursuit.
+            cc.ang+=dt*(.32+THREE.MathUtils.clamp(angleDelta(cc.ang,cc.homeAng+timeNow*.32)*.5,-.18,.18));
             cc.targetX = Math.cos(cc.ang) * 14.2;
             cc.targetZ = Math.sin(cc.ang) * 14.2;
             speed = 5.0;
@@ -6486,6 +6532,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
 
           moveCat(cc,fightTarget,speed,dt,present);
         }
+        spaceCats();
 
         // Camp warmth & delivering prey
         const cfg = DAYS[dayIdx];
