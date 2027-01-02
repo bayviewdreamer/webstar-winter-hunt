@@ -3875,14 +3875,31 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         model.traverse(o=>{if(o.name)bones[o.name]=o;});
         return bones;
       }
-      // The catch is held sideways just below the mouth, without a marker or ground shadow.
-      for(const cat of clanCats){
-        const r=wildlifeInstance('mouse');
-        r.model.rotation.y=-Math.PI/2;r.model.scale.setScalar(.54);
-        r.model.position.set(-.014,-.123,-.008);
-        r.tail.rotation.z=.82;r.head.rotation.z=-.32;
-        for(const s of [-1,1])r['eye'+s].scale.y=.12;
-        cat.carryMesh.add(r.model);
+      const quarry=['mouse','bird','hare'],tracks=['🐭','🐦','🐰'];
+      function catchList(types){
+        return quarry.map((t,i)=>{
+          const n=types.filter(v=>v===t).length;
+          return n?tracks[i]+(n>1?'×'+n:''):'';
+        }).filter(Boolean).join(' ');
+      }
+      // Only the most recent catch is in the jaws. The HUD lists the full haul.
+      function showCarry(cat,type){
+        const slot=cat.carryMesh;
+        slot.visible=!!type;
+        if(!type)return;
+        const kind=type==='hare'?(DAYS[dayIdx].isSpring?'brown':'snow'):type;
+        if(slot.userData.kind===kind)return;
+        const r=wildlifeInstance(kind);
+        r.model.rotation.y=-Math.PI/2;
+        r.model.scale.setScalar(type==='mouse'?.54:type==='bird'?.49:.38);
+        r.model.position.set(-.014,type==='hare'?-.162:-.123,-.008);
+        r.tail.rotation.z=type==='mouse'?.82:.25;r.head.rotation.z=-.32;
+        for(const side of [-1,1]){
+          if(r['eye'+side])r['eye'+side].scale.y=.12;
+          if(type==='bird')r['wing'+side].visible=false;
+          if(type==='hare')r['ear'+side].rotation.z=1.45;
+        }
+        slot.clear();slot.add(r.model);slot.userData.kind=kind;slot.userData.type=type;
       }
       function buildPreyMesh(type){
         const spec=PREY_TYPES[type],g=new THREE.Group();
@@ -5128,6 +5145,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         barWarmth.style.width = `${Math.max(0, Math.min(100, player.warmth))}%`;
         barWarmth.style.background = player.warmth > 45 ? '#ff8e4d' : (player.warmth > 20 ? '#f0b24d' : '#ff6b63');
 
+        if(hero&&!net.loaded)showCarry(hero,player.carrying.at(-1)?.type);
         const bagEl = document.getElementById('prey-bag');
         const bagKey=[caughtCounts.mouse,caughtCounts.bird,caughtCounts.hare].join(',');
         if(bagEl&&bagEl.dataset.counts!==bagKey){bagEl.dataset.counts=bagKey;
@@ -5138,7 +5156,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
 
         if (player.carrying.length > 0) {
           const sum=deliveryValue(),active=returning&&!waypoint;
-          const label=player.carrying.length+'/'+MAX_CARRY+'   +'+sum+'  ·  '+(active?L('停止引路','Stop route'):L('回营引路','Guide home'));
+          const label=catchList(player.carrying.map(q=>q.type))+'  '+player.carrying.length+'/'+MAX_CARRY+'   +'+sum+'  ·  '+(active?L('停止引路','Stop route'):L('回营引路','Guide home'));
           carriedEl.setAttribute('aria-pressed',String(active));
           carriedEl.title=L('预计交付食物（含首送奖励）','Delivery total including site bonuses');
           if(carriedEl.textContent!==label)carriedEl.textContent=label;
@@ -5212,7 +5230,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
              v.hp>100||v.campHp>100||v.player.warmth>100||
              v.hp<=0||v.campHp<=0||v.player.warmth<=0||v.dayFood<0||
              !Number.isInteger(v.route)||v.route< -2||v.route>=glades.length||
-             !v.cats.every(c=>['hunt','rest','patrol'].includes(c.task)&&numeric(c,'ang huntTimer heading')&&
+             !v.cats.every(c=>(c.cargo===undefined||quarry.includes(c.cargo))&&['hunt','rest','patrol'].includes(c.task)&&numeric(c,'ang huntTimer heading')&&
                optional(c,'catAtkCd phase strike')&&optional(c,'strikeSide',s=>s===1||s===-1)&&optional(c,'huntState',mode=>['out','return','rest'].includes(mode)))||
              !v.animals.every(p=>numeric(p,'angle wandTimer hopPhase')&&optional(p,'heading alert')&&optional(p,'fleeing',flag)&&
                (p.jink===undefined||((p.jink===1||p.jink===-1)&&numeric(p,'nextPlan alarmAge calm beatTime escapeYaw bank flight idlePause')&&
@@ -5266,7 +5284,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         return r;
       }
       const heroFields='x z pitch yaw invuln warmth pounceCd pounceTimer';
-      const catFields='x z heading task ang huntTimer huntState catAtkCd phase strike strikeSide';
+      const catFields='x z heading task ang huntTimer huntState catAtkCd phase strike strikeSide cargo';
       const preyMotion='jink nextPlan alarmAge calm beatTime escapeYaw bank flight idlePause hideX hideZ';
       const preyFields='x z angle wandTimer hopPhase type fleeing heading alert '+preyMotion;
       const foeFields='x z angle patrolAngle homeX homeZ hp enteredCamp atkCd isBear isRaider chasing atkAnim atkDidHit atkTargetPlayer hurtTimer runPhase progress facing spin pursuitSpeed gait bound swipePaw';
@@ -5365,7 +5383,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         v.cats.forEach((data,i)=>{
           const c=clanCats[i];
           Object.assign(c,props(data,catFields));
-          c.mesh.position.set(c.x,fordY(c.x,c.z),c.z);c.mesh.rotation.y=c.heading;c.carryMesh.visible=c.huntState==='return';
+          c.mesh.position.set(c.x,fordY(c.x,c.z),c.z);c.mesh.rotation.y=c.heading;c.cargo=data.cargo??'mouse';showCarry(c,c.huntState==='return'?c.cargo:null);
         });
         for(const data of v.animals){
           const p={...props(data,preyFields),site:glades[data.site],mesh:buildPreyMesh(data.type)};
@@ -6442,10 +6460,10 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
               cc.huntTimer -= dt;
               if (cc.huntTimer <= 0) {
                 cc.huntState = 'return';
-                cc.carryMesh.visible = true;
+                cc.cargo=quarry[Math.floor(Math.random()*3)];showCarry(cc,cc.cargo);
               }
             } else {
-              cc.carryMesh.visible=true;
+              showCarry(cc,cc.cargo||'mouse');
               // Walk back to camp fresh-kill pile!
               cc.targetX = Math.cos(cc.homeAng) * 3.4;
               cc.targetZ = Math.sin(cc.homeAng) * 3.4;
@@ -6460,7 +6478,8 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
                 cc.huntState = 'out';
                 cc.huntTimer = 38 + Math.random() * 12;
                 cc.ang=Math.atan2(cc.z,cc.x);
-                showToast(()=>EN?(cc.name+' brought back prey. +'+gain+' food'):(`${cc.name} (${cc.cn}) 叼回鲜肉 +${gain}`),'good',1.8);
+                const cargo=cc.cargo||'mouse';
+                showToast(()=>L(cc.cn+' 叼回'+PREY_TYPES[cargo].label,cc.name+' returned with a '+PREY_TYPES[cargo].label)+' +'+gain,'good',1.8);
               }
             }
           }
@@ -6478,7 +6497,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           if (player.carrying.length > 0) {
             const bonus=bankHunt();
             let sumFood=bonus;
-            const n = player.carrying.length;
+            const n = player.carrying.length, delivered=catchList(player.carrying.map(q=>q.type));
             player.carrying.forEach((c) => {
               sumFood += c.food;
               if (caughtCounts[c.type] !== undefined) caughtCounts[c.type] += 1;
@@ -6490,7 +6509,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
             totalCaught += n;
             player.carrying = [];
             Sound.deliver();saveDue=timeNow;
-            showToast(()=>L('交付 '+n+' 只猎物　+'+sumFood+' 食物','Delivered '+n+' prey · +'+sumFood+' food')+(bonus?L('（含远郊奖励 '+bonus+'）',' (includes '+bonus+' bonus)'):''),'good',2.6);
+            showToast(()=>L('交付 '+delivered+'　+'+sumFood+' 食物','Delivered '+delivered+' · +'+sumFood+' food')+(bonus?L('（含远郊奖励 '+bonus+'）',' (includes '+bonus+' bonus)'):''),'good',2.6);
           }
         } else {
           player.warmth = Math.max(0, player.warmth - cfg.coldRate * (player.crouch ? 1.12 : 1.0) * dt);
