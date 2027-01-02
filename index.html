@@ -2583,7 +2583,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         c.turnRate+=(desired-c.turnRate)*(1-Math.exp(-19*dt));
         c.heading+=c.turnRate*dt;
         c.mesh.rotation.y=c.heading;
-        cruise*=Math.max(0,Math.cos(err));
+        cruise*=Math.max(0,Math.cos(err))*(1+.85*fordY(c.x,c.z));
         c.pace+=(cruise-c.pace)*(1-Math.exp(-(cruise<c.pace?14:7)*dt));
         const x=c.x,z=c.z,step=c.held?0:Math.min(c.pace*dt,d);
         c.x+=step*Math.cos(c.heading);c.z-=step*Math.sin(c.heading);
@@ -2593,7 +2593,8 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           c.x+=Math.cos(a)*step*.65;c.z+=Math.sin(a)*step*.65;
           resolveObstacles(c,.92);
         }
-        c.mesh.position.set(c.x,0,c.z);
+        c.mesh.position.set(c.x,fordY(c.x,c.z),c.z);
+        if(c.mesh.position.y)wild.pawWake(c,c.x-x,c.z-z);
         moveCompanion(c,c.x-x,c.z-z,c.turnRate*dt,aim,dt,draw);
       }
       const catSin=Array.from({length:13},(_,j)=>Math.sin(j*Math.PI/6));
@@ -3018,7 +3019,19 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         {x:-73,z:-6,zh:'金桦林',en:'Birch Wood',prey:['mouse','mouse','hare'],color:'#ffda87'}
       ];
       const riverX=z=>60+6*Math.sin(.083*z)+2.3*Math.sin(.174*z);
-      const inStream=(x,z,margin=0)=>Math.abs(x-riverX(z))<3.5+margin;
+      // World, actor contacts and map share a single cross-section. Keep the
+      // original clearing for deterministic tree positions in existing saves.
+      const halfCreek=z=>1.52+.26*Math.sin(.32*z+.7)+.18*Math.sin(.77*z)+.09*Math.cos(1.59*z);
+      const inStream=(x,z,margin=0)=>Math.abs(x-riverX(z))<halfCreek(z)+margin;
+      const clearing=(x,z,margin=0)=>Math.abs(x-riverX(z))<3.5+margin;
+      function creekDepth(u,z){
+        const a=Math.max(0,1-u*u);
+        return a*a*(.245+.045*Math.sin(z*.46));
+      }
+      function fordY(x,z){
+        if(x<49||x>71||net.loaded||!DAYS[dayIdx].isSpring)return 0;
+        return -creekDepth((x-riverX(z))/halfCreek(z),z);
+      }
       const classicRing=campRing.material.map;
       let wild;
       function selectLandscape(i){
@@ -3115,7 +3128,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         }
         pool(-7,-79,9,3,'#152e4799');
         for(let i=0;i<620;i++){
-          const z=rand()*190-95,x=riverX(z)+(rand()>.5?1:-1)*(3.4+rand()*2.4);
+          const z=rand()*190-95,x=riverX(z)+(rand()>.5?1:-1)*(halfCreek(z)+.22+rand()*1.94);
           pool(x,z,1.5,1.6,'#415e6c66');
           if(i%4===0)rock(x,z,.14+rand()*.54,.08+rand()*.31,.19+rand()*.44);
           else rush.push([x,.26,z,.26,.4+rand()*.67,.28,rand()*tau,i%2?0xba983f:0x96a653]);
@@ -3135,7 +3148,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         };
         for(let i=0;i<1260;i++){
           const a=i*2.4,r=13+Math.sqrt(rand())*87,x=r*Math.cos(a),z=r*Math.sin(a);
-          if((Math.abs(x+7)<5&&z<-59&&z>-79)||inStream(x,z,2)||glades.some(p=>Math.hypot(p.x-x,p.z-z)<6))continue;
+          if((Math.abs(x+7)<5&&z<-59&&z>-79)||clearing(x,z,2)||glades.some(p=>Math.hypot(p.x-x,p.z-z)<6))continue;
           if(blocks.some(t=>(t.x-x)**2+(t.z-z)**2<(t.r+5.2)**2))continue;
           const s=.65+rand()*.7;
           if(Math.hypot(x-7,z-72)<24||Math.hypot(x+73,z+6)<24)decor(x,z,s,z>42);
@@ -3162,7 +3175,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         for(let i=0;i<49000;i++){
           const a=rand()*tau,r=8.8+rand()*94,x=Math.cos(a)*r,z=Math.sin(a)*r;
           c.fillStyle=rand()>.42?'#25404022':'#ffffff88';c.fillRect(x,z,rand()*.37,.115);
-          if(i>8800||inStream(x,z))continue;
+          if(i>8800||clearing(x,z))continue;
           const bloom=z>50&&Math.abs(x)<26,amber=x<-47&&Math.abs(z)<28;
           const h=.12+rand()*.32;
           grassRows.push([x,0,z,.4,h,.4,a,tint(amber?0xc7a453:i%2?0x659343:0x8baa4d,.74+rand()*.55)]);
@@ -3175,9 +3188,45 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
             }
           }
         }
-        // Small strokes of light, rather than a second full-resolution terrain.
-        const earth=new THREE.Mesh(new THREE.CircleGeometry(128,96),new THREE.MeshLambertMaterial({map:mapOf(c)}));
-        earth.rotation.x=-Math.PI/2;root.add(earth);
+        // Split the terrain along the stream. Vertices on both banks share
+        // the same samples as the water so the bed is physically below it.
+        const land=[],landUV=[],landIx=[],landColors=[],waterPos=[],uv=[];
+        const cuts=[-1.48,-1.15,-1,-.875,-.75,-.625,-.5,-.25,0,.25,.5,.625,.75,.875,1,1.15,1.48];
+        const row=cuts.length+2;
+        for(let j=0;j<=512;j++){
+          const z=j*.5-128,mid=riverX(z),w=halfCreek(z);
+          for(let k=0;k<row;k++){
+            const u=cuts[k-1]??2,x=k===0?-128:k===row-1?128:mid+w*u;
+            land.push(x,-creekDepth(u,z),z);
+            landUV.push(.5+x/256,.5-z/256);landColors.push(1,1,1);
+            if(j&&k){
+              const n=j*row+k;
+              landIx.push(n-row-1,n-1,n,n-row-1,n,n-row);
+            }
+          }
+          if(j)for(const [u,dz] of [[0,-.5],[0,0],[1,-.5],[0,0],[1,0],[1,-.5]]){
+            const v=z+dz;
+            waterPos.push(riverX(v)+(2*u-1)*halfCreek(v),.004,v);uv.push(u,v);
+          }
+        }
+        const terrain=new THREE.BufferGeometry();
+        terrain.setAttribute('position',new THREE.Float32BufferAttribute(land,3));
+        terrain.setAttribute('uv',new THREE.Float32BufferAttribute(landUV,2));
+        terrain.setAttribute('color',new THREE.Float32BufferAttribute(landColors,3));
+        terrain.setIndex(landIx);terrain.computeVertexNormals();
+        const earth=new THREE.Mesh(terrain,new THREE.MeshLambertMaterial({map:mapOf(c),vertexColors:true}));
+        root.add(earth);
+        function tintBanks(i){
+          const grass=new THREE.Color([0x9fba6e,0x88b66d,0x678d68,0xf2f8ff,0xe2f2ff,0xd0e2ee][i]);
+          const gravel=new THREE.Color(i<3?0x998567:0xbac9cf),tone=new THREE.Color();
+          const attr=terrain.attributes.color;
+          for(let n=0;n<attr.count;n++){
+            const u=Math.abs(cuts[n%row-1]??2);
+            tone.copy(gravel).lerp(grass,THREE.MathUtils.smoothstep(u,.95,1.46));
+            attr.setXYZ(n,tone.r,tone.g,tone.b);
+          }
+          attr.needsUpdate=true;
+        }
         const barkCtx=cloth(256);barkCtx.fillStyle='#ebe4d9';barkCtx.fillRect(0,0,256,256);
         for(let j=0;j<670;j++){
           barkCtx.fillStyle=j%3?'#261d2636':'#ffffff62';barkCtx.fillRect(rand()*256,rand()*256-35,rand()*7,rand()*72);
@@ -3253,12 +3302,17 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           snowLine.push([x,h*.74,z,7.8,h*.3,7.1,a,0xe6f1f6]);
         }
         instances(new THREE.ConeGeometry(1,1,7),solid,peaks.concat(snowLine),root);
-        const waterPos=[],uv=[];
-        for(let i=-110;i<110;i++){
-          for(const [u,k] of [[0,0],[0,1],[1,0],[0,1],[1,1],[1,0]]){
-            const z=i+k;waterPos.push(riverX(z)+(u-.5)*7,.026,z);uv.push(u,z);
-          }
+        // Independent seed avoids changing the forest, spawns or saved routes.
+        const grit=[];
+        let creekSeed=731;
+        const sample=()=>((creekSeed=Math.imul(creekSeed,1664525)+1013904223>>>0)/4294967296);
+        for(let n=0;n<1850;n++){
+          const z=sample()*180-90,u=(sample()*2-1)*1.16,r=.026+sample()**3*.123;
+          const x=riverX(z)+halfCreek(z)*u;
+          grit.push([x,-creekDepth(u,z)-.012,z,r,r*.48,r*.76,sample()*tau,
+            [0x696457,0x9c896e,0x4e5b54,0xbaa486,0x716b60][n%5]]);
         }
+        instances(stoneGeo,solid,grit,thaw);
         // Layered flame contour, contact glow and rising cinders.
         const flameMaterial=new THREE.ShaderMaterial({
           transparent:true,depthWrite:false,uniforms:{t:{value:0},fogD:{value:.02}},
@@ -3320,9 +3374,10 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         const wakes=Array.from({length:4},()=>new THREE.Vector3(0,0,-100));
         let wakeHead=0,nextWake=0;
         const water=new THREE.ShaderMaterial({
+          transparent:true,depthWrite:false,
           uniforms:{tick:{value:0},wakes:{value:wakes},storm:{value:0},frozen:{value:0},mist:{value:scene.fog.color},density:{value:.02}},
-          vertexShader:'varying vec2 st,worldXZ; varying float d; void main(){st=uv;worldXZ=position.xz;vec4 v=modelViewMatrix*vec4(position,1.);d=length(v.xyz);gl_Position=projectionMatrix*v;}',
-          fragmentShader:`varying vec2 st,worldXZ;varying float d;uniform float tick,frozen,density,storm;uniform vec3 mist,wakes[4];
+          vertexShader:'varying vec2 st,worldXZ; varying float d,glance; void main(){st=uv;worldXZ=position.xz;glance=abs(normalize(cameraPosition-position).y);vec4 v=modelViewMatrix*vec4(position,1.);d=length(v.xyz);gl_Position=projectionMatrix*v;}',
+          fragmentShader:`varying vec2 st,worldXZ;varying float d,glance;uniform float tick,frozen,density,storm;uniform vec3 mist,wakes[4];
             float splash(float r,float u){
               float w=abs(r-u);
               return (1.-smoothstep(.012,.066,w))*(1.-u);
@@ -3330,32 +3385,59 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
             void main(){
               float edge=abs(2.*st.x-1.);
               float t=tick*(1.-frozen);
-              float w=sin(st.y*7.+t*2.+sin(st.x*22.+cos(st.y*3.+t)))+sin(st.x*48.-st.y*3.+t);
-              float light=smoothstep(1.51,1.94,w);
-              vec3 c=mix(vec3(.095,.415,.48),vec3(.43,.78,.77),edge)+.036*w;
-              c=mix(c,vec3(.56,.78,.89)+.05*w,frozen);
+              float channel=max(0.,1.-edge*edge);
+              float deep=channel*channel;
+              float drift=st.y-t*.84;
+              float lane=st.x*12.+sin(st.y*1.1+.5*sin(drift));
+              float ripple=sin(lane*2.6+drift*5.)*.45+sin(lane*1.37-drift*7.2)*.31+
+                           sin(lane*.7+drift*13.+sin(lane+drift*3.))*.24;
+              float fresnel=pow(clamp(1.-glance+.052*ripple,0.,1.),3.);
+              float glint=smoothstep(.78,.99,ripple)*(1.-smoothstep(5.,21.,d));
+              float shade=.5+.27*sin(st.y*1.52+lane*.4)+.2*sin(st.y*.62+lane);
+              vec3 sky=mix(vec3(.19,.32,.29),mist,clamp(shade+.13*ripple,0.,1.));
+              vec3 c=mix(vec3(.33,.46,.39),vec3(.105,.405,.428),deep);
+              c=mix(c,sky,.18+.69*fresnel)+.034*ripple+glint*.23;
+              // Moving ribbons of sky are strongest over the deeper channel.
+              float ribbon=sin(lane*.8+drift*18.+ripple*3.);
+              c+=vec3(.32,.42,.41)*deep*smoothstep(.64,1.,ribbon)*(.34+.66*glint)*(1.-smoothstep(6.,19.,d));
+              float alpha=clamp(.22+.39*deep+.39*fresnel+.21*glint,.12,.91);
+              if(frozen>.5){
+                c=vec3(.54,.72,.79)+.038*ripple+.12*edge;
+                alpha=1.;
+              }
               if(frozen<.5&&d<24.){
                 float echo=0.;
                 for(int i=0;i<4;i++){
                   float age=(tick-wakes[i].z)*1.34;
                   if(age>=0.&&age<1.){
-                    float r=length(worldXZ-wakes[i].xy)/1.56;
+                    float r=length(worldXZ-wakes[i].xy-vec2(0.,age*.27))/.89;
                     echo+=splash(r,sqrt(age))+.48*splash(r+.19,sqrt(age));
                   }
                 }
                 if(storm>.5){
-                  vec2 grid=worldXZ*1.6;
+                  vec2 grid=worldXZ*2.45;
                   float jitter=fract(sin(dot(floor(grid),vec2(12.9898,78.233)))*439.54);
                   float phase=fract(tick*(1.15+.65*jitter)+jitter);
-                  echo+=.55*splash(length(fract(grid)-.5)*2.2,phase);
+                  echo+=.29*splash(length(fract(grid)-.5+vec2(jitter-.5,.5-jitter)*.32)*3.15,phase);
                 }
-                c+=vec3(.62,.86,.85)*echo*(1.-smoothstep(8.,24.,d));
+                float rings=echo*(1.-smoothstep(7.,21.,d));
+                c+=vec3(.38,.5,.46)*rings;
+                alpha=min(.96,alpha+.34*rings);
               }
-              c+=vec3(.42,.36,.28)*(light+.63*smoothstep(.86,.98,edge+w*.03));
-              gl_FragColor=vec4(mix(c,mist,1.-exp(-density*density*d*d)),1.);
+              gl_FragColor=vec4(mix(c,mist,1.-exp(-density*density*d*d)),alpha);
             }`
         });
         const brook=new THREE.Mesh(bed,water);root.add(brook);
+        const wakeAt=new WeakMap();
+        function pawWake(animal,dx,dz){
+          if(!animal.mesh.position.y||!thaw.visible||dx*dx+dz*dz<.00002)return;
+          if((player.x-animal.x)**2+(player.z-animal.z)**2>225)return;
+          if((wakeAt.get(animal)??-100)>timeNow)return;
+          wake(animal.x,animal.z);wakeAt.set(animal,timeNow+.29);
+        }
+        function wake(x,z){
+          if(thaw.visible&&inStream(x,z))wakes[wakeHead++%4].set(x,z,timeNow);
+        }
         for(let i=0;i<72;i++){
           const a=i*2.4,r=3+rand()*15;
           specks.push([r*Math.cos(a),.4+rand()*2,r*Math.sin(a),.028,.028,.028,a,0xffefb5]);
@@ -3368,7 +3450,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           const cfg=DAYS[i];
           thaw.visible=cfg.isSpring;frost.visible=!cfg.isSpring;
           water.uniforms.frozen.value=Number(!cfg.isSpring);water.uniforms.density.value=cfg.fogDensity;
-          earth.material.color.setHex([0x9fba6e,0x88b66d,0x678d68,0xf2f8ff,0xe2f2ff,0xd0e2ee][i]);
+          tintBanks(i);
           hemiLight.intensity=cfg.isSpring?.84:.86;
           hemiLight.groundColor.setHex(cfg.isSpring?0x988067:0x91abbf);
           dirLight.color.setHex(i<2?0xffe6ba:0xe1efff);
@@ -3388,7 +3470,8 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           if(player.pounceTimer>0||campDistance()<9)return;
           if(inStream(lastX,lastZ)){
             if(thaw.visible&&timeNow>=nextWake){
-              wakes[wakeHead++%4].set(lastX,lastZ,timeNow);nextWake=timeNow+.15;
+              const side=wakeHead%2?.14:-.14,span=Math.hypot(dx,dz);
+              wake(lastX+side*dz/span,lastZ-side*dx/span);nextWake=timeNow+.12;
             }
             return;
           }
@@ -3404,7 +3487,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         }
         const sparks=new THREE.InstancedMesh(ico,new THREE.MeshBasicMaterial({color:0xffdc68,transparent:true,depthWrite:false}),48);
         sparks.visible=false;sparks.frustumCulled=false;root.add(sparks);
-        return {root,blocks,season,step,ring,thaw,frost,sparks,springSurfaces};
+        return {root,blocks,season,step,ring,thaw,frost,sparks,springSurfaces,pawWake};
       }
 
       // Weather follows the camera, so moving toward the edge doesn't leave the storm.
@@ -4654,7 +4737,8 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         h.body.rotation.z=.31*(1-2*t)*h.air-.065*flinch;
         // The planted legs stay in the root frame while the shoulders rotate.
         h.body.scale.y=1-.23*h.guard-.12*dip-.14*flinch;
-        h.mesh.position.set(h.x,0,h.z);
+        const bedY=fordY(h.x,h.z);
+        h.mesh.position.set(h.x,bedY*(1-h.air),h.z);
         h.shadow.material.opacity=1-.74*h.air;
         h.shadow.scale.setScalar(1-.26*h.air);
         drawRake(h);
@@ -4685,10 +4769,11 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         const yaw=h.viewYaw,portrait=camera.aspect<.8;
         const elevation=THREE.MathUtils.clamp(.571-.64*h.viewPitch+.135*h.focusWeight,.12,1.12);
         const radius=(portrait?6.85:5.45)+h.travelSpeed*.32;
+        h.wadeY=((h.wadeY??0)-bedY)*Math.exp(-dt*7)+bedY;
         // In tall viewports leave room for the tail when crossing the screen.
         const shift=h.shift;
         const back=radius*Math.cos(elevation);
-        camera.position.set(h.x+back*Math.sin(yaw)+shift*Math.cos(yaw),.79+radius*Math.sin(elevation)-.18*h.prowl,h.z+back*Math.cos(yaw)-shift*Math.sin(yaw));
+        camera.position.set(h.x+back*Math.sin(yaw)+shift*Math.cos(yaw),.79+radius*Math.sin(elevation)-.18*h.prowl+.55*h.wadeY,h.z+back*Math.cos(yaw)-shift*Math.sin(yaw));
         camera.rotation.set(-elevation+(portrait?.129:.133),yaw,0,'YXZ');
         sightEnd.value.set(h.x,.82+.68*h.air,h.z);
         camera.updateMatrixWorld();
@@ -4734,7 +4819,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           if(cfg.isSpring&&c.task==='rest')c.task=i%2===0?'hunt':'patrol';
           c.ang=c.homeAng;c.x=Math.cos(c.ang)*3.8;c.z=Math.sin(c.ang)*3.8;
           c.huntState='out';c.huntTimer=25+Math.random()*12;c.catAtkCd=0;
-          c.mesh.position.set(c.x,0,c.z);c.carryMesh.visible=false;beginCatDay(c);
+          c.mesh.position.set(c.x,fordY(c.x,c.z),c.z);c.carryMesh.visible=false;beginCatDay(c);
           if(!net.loaded)resetCompanion(c);
         });
         if (!keepLives) { lives = 3; hp = 100; totalFood = 0; totalCaught = 0; caughtCounts = { mouse: 0, bird: 0, hare: 0 }; } else { hp = Math.min(100, hp + 40); }
@@ -5205,7 +5290,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         v.cats.forEach((data,i)=>{
           const c=clanCats[i];
           Object.assign(c,props(data,catFields));
-          c.mesh.position.set(c.x,0,c.z);c.mesh.rotation.y=c.heading;c.carryMesh.visible=c.huntState==='return';
+          c.mesh.position.set(c.x,fordY(c.x,c.z),c.z);c.mesh.rotation.y=c.heading;c.carryMesh.visible=c.huntState==='return';
         });
         for(const data of v.animals){
           const p={...props(data,preyFields),site:glades[data.site],mesh:buildPreyMesh(data.type)};
@@ -5214,7 +5299,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         for(const data of v.enemies){
           if(data.isRaider)startCampRaid();else if(data.isBear)spawnBears(1);else spawnFoxes(1);
           const f=foxes[foxes.length-1];Object.assign(f,props(data,foeFields));
-          f.mesh.position.set(f.x,0,f.z);updateFoxHpBar(f);
+          f.mesh.position.set(f.x,fordY(f.x,f.z),f.z);updateFoxHpBar(f);
         }
         clanCats.forEach((c,i)=>{
           const m=resetCompanion(c),idx=v.cats[i].attackIndex;
@@ -5419,8 +5504,8 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         }
         c.beginPath();
         for(let z=-104;z<=104;z+=.5)c.lineTo(m+riverX(z)*scale,m+z*scale);
-        c.lineWidth=20;c.strokeStyle='#163746ac';c.stroke();
-        c.lineWidth=14;c.strokeStyle=spring?'#46999f':'#9bcdda';c.stroke();
+        c.lineWidth=4.35*scale;c.strokeStyle='#163746ac';c.stroke();
+        c.lineWidth=3.04*scale;c.strokeStyle=spring?'#46999f':'#9bcdda';c.stroke();
         c.lineWidth=2;c.strokeStyle='#e4ffffff';c.setLineDash([2,15]);c.stroke();c.setLineDash([]);
         c.restore();
       }
@@ -5799,6 +5884,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
       }
       function walk(ent,r,step){
         const x=ent.x,z=ent.z,a=ent.angle;
+        if(ent.mesh?.userData.monster)step*=1+(ent.isBear?.46:.8)*fordY(x,z);
         ent.x+=step*Math.sin(a);ent.z+=step*Math.cos(a);
         resolveObstacles(ent,r,true);
         let moved=Math.hypot(ent.x-x,ent.z-z);
@@ -5912,7 +5998,8 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         const yaw=f.spin*dt;
         f.facing=(f.facing??f.angle)+yaw;
         f.mesh.rotation.y=f.facing;
-        f.mesh.position.set(f.x,0,f.z);
+        f.mesh.position.set(f.x,fordY(f.x,f.z),f.z);
+        if(f.mesh.position.y)wild.pawWake(f,dx,dz);
         const sn=Math.sin(f.facing),cs=Math.cos(f.facing),scale=f.mesh.scale.x;
         const advance=(dx*sn+dz*cs)/scale,lateral=(-dx*cs+dz*sn)/scale;
         const dist=Math.min(Math.hypot(advance,lateral,.59*yaw),dt*11);
@@ -6021,7 +6108,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           f.mesh.rotation.order='YXZ';f.mesh.rotation.z=f.deathSide*Math.PI*.5*roll;
           f.mesh.rotation.x=.08*roll;
           f.mesh.scale.setScalar(Math.max(.001,f.baseScale*(1-sink)));
-          f.mesh.position.set(f.x,(f.isBear ? .65:.46)*roll-sink*.95,f.z);
+          f.mesh.position.set(f.x,fordY(f.x,f.z)+(f.isBear ? .65:.46)*roll-sink*.95,f.z);
           if(f.deathTimer<=0){removeModel(f.mesh);foxes.splice(i,1);}
         }
         const safe=Math.hypot(player.x,player.z)<CAMP_R;
@@ -6102,7 +6189,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
               if(d>=reach||!withinArc(dx,dz,d))continue;
               const a=d>.001?Math.atan2(dx,dz):f.angle,k=f.isBear?2:1.2;
               c.x+=Math.sin(a)*k;c.z+=Math.cos(a)*k;
-              resolveObstacles(c,.92);c.mesh.position.set(c.x,0,c.z);
+              resolveObstacles(c,.92);c.mesh.position.set(c.x,fordY(c.x,c.z),c.z);
               c.catAtkCd=Math.max(c.catAtkCd||0,f.isBear?1.25:.75);
               const pose=soloPoses.get(c);
               pose.stagger=.28;pose.pending=null;c.strike=0;
@@ -6178,7 +6265,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           vx = forwardX * 20 * carrySlow;
           vz = forwardZ * 20 * carrySlow;
         } else {
-          const spd = (player.crouch ? 5.6 : 10.6) * carrySlow;
+          const spd = (player.crouch ? 5.6 : 10.6) * carrySlow * (1+fordY(player.x,player.z));
           vx = (forwardX * moveFwd + rightX * moveRight) * spd;
           vz = (forwardZ * moveFwd + rightZ * moveRight) * spd;
           if (Math.hypot(vx, vz) > 0.6) {
@@ -6202,7 +6289,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
           camera.updateProjectionMatrix();
           const bobY = Math.hypot(vx, vz) > 0.6 && player.pounceTimer <= 0 ? Math.sin(bobPhase) * (isRunning ? 0.13 : 0.07) : 0;
-          camera.position.set(player.x,THREE.MathUtils.lerp(camera.position.y,targetEyeY+bobY*.52,1-Math.exp(-dt*18)),player.z);
+          camera.position.set(player.x,THREE.MathUtils.lerp(camera.position.y,targetEyeY+fordY(player.x,player.z)+bobY*.52,1-Math.exp(-dt*18)),player.z);
           camera.rotation.order = 'YXZ';
           camera.rotation.y = player.yaw;
           camera.rotation.x = player.pitch - .074*lift;
