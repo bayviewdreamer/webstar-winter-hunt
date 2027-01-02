@@ -1286,6 +1286,21 @@ html[lang=en] #map-position{font-family:Georgia,serif;letter-spacing:0}
 @media(min-aspect-ratio:6/5){
   body.trail-view #toast{top:auto;bottom:max(12px,env(safe-area-inset-bottom));left:var(--follow-mid,40%);max-width:var(--follow-space,32vw);overflow-wrap:anywhere}
 }
+/* Keep extra travel between the solo pad and the phone's gesture edges. */
+body.solo-pad{--joy-size:168px}
+body.solo-pad #joystick-zone{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+body.solo-pad #joystick-zone.engaged{border-color:#f5cb7fd9;box-shadow:0 8px 24px #08132377,inset 0 0 20px #f5bc5033}
+@media(max-width:850px){
+  body.solo-pad{--joy-size:148px}
+}
+@media(max-width:580px){
+  body.solo-pad{--joy-size:min(39vw,158px)}
+  body.solo-pad .controls{left:max(20px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom))}
+}
+@media(max-height:480px) and (orientation:landscape){
+  body.solo-pad{--joy-size:clamp(106px,32dvh,132px)}
+  body.solo-pad .controls{left:max(22px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom))}
+}
 body.trail-view #reticle,body.trail-view #fp-swipe-paw,body.trail-view #slash-fx{display:none!important}
 #solo-view{display:block;margin:0 auto 9px;border-radius:14px;padding:6px 15px;border:1px solid #aaccd759;background:#1a3147;color:#d6ebfa;cursor:pointer;font-family:inherit;font-size:13px;line-height:1.45;font-weight:600}
 #solo-view[aria-pressed=true]{background:#163936;color:#bdf7e9;border-color:#7acabc77}
@@ -4675,6 +4690,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
       }
 
       function syncOverlays() {
+        document.body.classList.toggle('solo-pad',state==='playing');
         syncView();
         if(state!=='playing'){
           quietForest();cue.hidden=true;
@@ -6364,11 +6380,17 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
 
 
       function updateJoy(clientX, clientY) {
-        const MAX_JOY_R=Math.max(1,(joyZone.clientWidth-joyKnob.offsetWidth)/2);
+        const MAX_JOY_R=joy.solo ? joy.travel : Math.max(1,(joyZone.clientWidth-joyKnob.offsetWidth)/2);
         const dx = clientX - joy.originX;
         const dy = clientY - joy.originY;
         const d = Math.hypot(dx, dy);
-        const clamped = Math.min(MAX_JOY_R, d);
+        // Input travel is independent of the bigger visual pad. Keep the raw
+        // angle at any distance, even several pad widths outside its edge.
+        let clamped = Math.min(MAX_JOY_R, d);
+        if(joy.solo){
+          const full=Math.min(27,MAX_JOY_R*.66);
+          clamped=MAX_JOY_R*Math.min(1,Math.max(0,d-1.5)/Math.max(1,full-1.5));
+        }
         const ang = Math.atan2(dy, dx);
         const kx = Math.cos(ang) * clamped;
         const ky = Math.sin(ang) * clamped;
@@ -6377,7 +6399,14 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         joyKnob.style.transform = `translate(${kx}px, ${ky}px)`;
       }
 
+      function trackSoloPad(e){
+        if(!joy.active || e.pointerId!==joy.pointerId)return;
+        if(e.pointerType==='mouse'&&!e.buttons){endJoy(e);return;}
+        updateJoy(e.clientX,e.clientY);
+      }
       joyZone.addEventListener('pointerdown', (e) => {
+        const solo=state==='playing';
+        if(solo && (joy.active || (e.pointerType==='mouse'&&e.button!==0)))return;
         e.preventDefault();
         e.stopPropagation();
         Sound.init();
@@ -6386,17 +6415,37 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         joy.pointerId = e.pointerId;
         joy.originX = rect.left + rect.width / 2;
         joy.originY = rect.top + rect.height / 2;
-        joyZone.setPointerCapture(e.pointerId);
+        joy.solo=solo;
+        if(solo){
+          joy.travel=Math.max(1,(joyZone.clientWidth-joyKnob.offsetWidth)/2);
+          joyZone.classList.add('engaged');
+          // The initial pointer owns the entire gesture. Keep receiving its
+          // events if implicit capture is lost or the browser rejects capture.
+          window.addEventListener('pointermove',trackSoloPad,true);
+          window.addEventListener('pointerup',endJoy,true);
+          window.addEventListener('pointercancel',endJoy,true);
+          try{joyZone.setPointerCapture(e.pointerId);}catch{}
+        }else joyZone.setPointerCapture(e.pointerId);
         updateJoy(e.clientX, e.clientY);
       });
 
       joyZone.addEventListener('pointermove', (e) => {
+        if(joy.solo)return;
         if (!joy.active || e.pointerId !== joy.pointerId) return;
         updateJoy(e.clientX, e.clientY);
       });
 
       function endJoy(e) {
         if (!joy.active || (e && e.pointerId !== joy.pointerId)) return;
+        if(joy.solo){
+          window.removeEventListener('pointermove',trackSoloPad,true);
+          window.removeEventListener('pointerup',endJoy,true);
+          window.removeEventListener('pointercancel',endJoy,true);
+          joyZone.classList.remove('engaged');
+          joy.solo=false;
+          joy.pointerId=null;
+          releaseCourse();
+        }
         joy.active = false;
         joy.x = 0; joy.y = 0;
         joyKnob.style.transform = 'translate(0px, 0px)';
@@ -6451,7 +6500,8 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
       });
       document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='playing')togglePause();});
       window.addEventListener('blur',clearInput);
-      joyZone.addEventListener('lostpointercapture',endJoy);
+      joyZone.addEventListener('lostpointercapture',e=>{if(!joy.solo)endJoy(e);});
+      window.addEventListener('pagehide',()=>{if(joy.solo)endJoy();});
       container.addEventListener('lostpointercapture',endLook);
       document.getElementById('hud-level-chip').onkeydown=e=>{
         if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();togglePause();}
