@@ -55,7 +55,7 @@ export class World{
       guestUntil:[0,0,0,0,0],alerts:[-200,-200,-200,-200,-200],name:'电脑',online:false}))
     this.cats=this.teams.flatMap(t=>Array.from({length:8},(_,k)=>({
       ...polar(k*tau/8,k?2:0,t.base),i:t.i,k,hp:k?84:160,cd:0,down:0,job:0,
-      human:false,land:t.i,bag:0,input:{x:0,z:0},dash:0,jump:0,hit:0,away:0})))
+      human:false,land:t.i,bag:0,haul:[0,0,0],lastKind:-1,input:{x:0,z:0},dash:0,jump:0,hit:0,away:0})))
     this.prey=Array.from({length:35},(_,i)=>this.animal(i%5))
   }
   animal(i){
@@ -78,7 +78,12 @@ export class World{
     }else if(a==='claw'&&p.hp>0&&p.cd<=this.tick){
       this.strike(p,32,3.45);p.cd=this.tick+9
     }else if(a==='dash'&&p.hp>0&&p.jump<=this.tick){
+      // The server determines both distance and capture. A tap from rest
+      // launches along the camera, even before the next movement packet.
+      const yaw=Number.isFinite(v)?v:0
+      p.dx=-Math.sin(yaw);p.dz=-Math.cos(yaw)
       p.dash=this.tick+6;p.jump=this.tick+58
+      this.grab(p,2.35)
     }else if(['hunt','follow','guard','raid','home'].includes(a)){
       if(a==='raid'){
         if(!Number.isInteger(v)||v<0||v>4||v===i)return
@@ -98,7 +103,7 @@ export class World{
     const t=this.teams[q.i]
     if(t.guestUntil[i]>this.tick){t.guestUntil[i]=0;this.send(q.i,'warn',i)}
     q.hp=Math.max(0,q.hp-dmg);q.hit=this.tick+4
-    if(!q.hp){q.bag=0;q.down=this.tick+(q.k?220:140);q.job=6}
+    if(!q.hp){q.bag=0;q.haul.fill(0);q.lastKind=-1;q.down=this.tick+(q.k?220:140);q.job=6}
   }
   strike(p,dmg,r){
     const team=this.teams[p.i]
@@ -114,9 +119,22 @@ export class World{
       if(t.hp===0)this.winner=p.i
       return
     }
-    for(const q of this.prey)if(!q.sleep&&dist(p,q)<r){
-      p.bag+=[10,15,25][q.type];q.sleep=this.tick+240;return
+    this.grab(p,r)
+  }
+  store(p,q,delay){
+    const points=[10,15,25][q.type]
+    p.bag+=points;p.haul[q.type]++;p.lastKind=q.type
+    q.sleep=this.tick+delay
+    if(p.human)this.send(p.i,'caught',q.type,points)
+  }
+  grab(p,r,quiet=false){
+    let best
+    for(const q of this.prey){
+      if(q.sleep||(quiet&&q.flee))continue
+      const d=dist(p,q)
+      if(d<r){best=q;r=d}
     }
+    if(best)this.store(p,best,240)
   }
   drive(p,t){
     const lead=this.cats[p.i*8],raid=t.order==='raid',hunt=t.order==='hunt'
@@ -147,7 +165,7 @@ export class World{
       }
       if(food){
         food.claim=this.tick;p.job=1;go(p,food,t.online?4.85:3.85,1)
-        if(dist(p,food)<1.6){p.bag=[10,15,25][food.type];food.sleep=this.tick+260}
+        if(dist(p,food)<1.6)this.store(p,food,260)
       }else{p.job=0;go(p,polar(formation,5,t.base),3,.28)}
     }else{
       const home=p.bag||t.order==='home'
@@ -183,8 +201,15 @@ export class World{
         Object.assign(p,t.base,{hp:p.k?84:160,away:this.tick+40,land:p.i})
       }
       if(p.human){
-        const u=p.input,d=this.tick<p.dash?.91:u.sneak?.174:.39
-        if(u.last+8>=this.tick)move(p,u.x*d,u.z*d)
+        const u=p.input,leap=this.tick<=p.dash
+        if(leap){
+          move(p,p.dx*.91,p.dz*.91)
+          this.grab(p,2.35)
+        }else if(u.last+8>=this.tick){
+          const d=u.sneak?.174:.39
+          move(p,u.x*d,u.z*d)
+          this.grab(p,u.sneak?1.8:1.48,!u.sneak)
+        }
         p.job=7
       }else this.drive(p,t)
       if(this.winner>=0)return
@@ -197,7 +222,8 @@ export class World{
       }
       p.land=area
       if(dist(p,t.base)<4.5){
-        t.food+=p.bag;p.bag=0
+        if(p.human&&p.bag)this.send(p.i,'banked',p.haul.slice(),p.bag)
+        t.food+=p.bag;p.bag=0;p.haul.fill(0);p.lastKind=-1
         if(t.food>=this.goal){this.winner=p.i;return}
         if(this.tick%20===0)p.hp=Math.min(p.k?84:160,p.hp+4)
       }
@@ -215,7 +241,7 @@ export class World{
     const n=x=>Math.round(x*100)
     return [this.tick,this.winner,
       this.teams.map(t=>[t.name,t.online,t.food,t.hp,t.order,t.target]),
-      this.cats.map(p=>[n(p.x),n(p.z),p.hp,p.job,p.bag,Math.max(0,p.down-this.tick),+(p.hit>this.tick)]),
+      this.cats.map(p=>[n(p.x),n(p.z),p.hp,p.job,p.bag,Math.max(0,p.down-this.tick),+(p.hit>this.tick),p.lastKind,p.bag?p.haul.slice():null]),
       this.prey.map(p=>p.sleep?null:[n(p.x),n(p.z),p.type,+p.flee])]
   }
 }

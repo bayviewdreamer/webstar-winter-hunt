@@ -5084,7 +5084,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
       }
 
       function triggerPounce() {
-        if(state==='online'){netAct('dash');return;}
+        if(state==='online'){netAct('dash',player.yaw);return;}
         Sound.init();
         if (state !== 'playing' || player.pounceCd > 0) return;
         expedition.stealth=player.crouch;player.pounceTimer = 0.28;
@@ -7143,6 +7143,12 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
       const phrasesN={ask:'你来这里做什么？',pass:'我想借道。',peace:'我来求和。',allow:'同意通行 45 秒。',warn:'请离开我的领地！'};
       function noticeN([a,i,k]){
         if(!net.loaded)return;
+        if(a==='caught'||a==='banked'){
+          const bank=a==='banked',label=bank?haulN(i):PREY_TYPES[quarry[i]].label;
+          if(bank)Sound.deliver();else Sound.catchPrey();
+          if(net.from<0||performance.now()>net.until)tipN(()=> (bank?L('交付 ','Delivered '):L('捕获 ','Caught '))+label+' +'+k);
+          return;
+        }
         const playerName=net.names[i]||'电脑';
         const who=()=>sides[i]+' · '+displayNick(playerName);
         if(a==='border'){
@@ -7275,7 +7281,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
             elN('netTags').append(u.tag);
           }
         }
-        tipN(()=>L("召集族猫一起行动，点地图查看本营和敌营。","Gather your Clan. Tap the map to find all five camps."));
+        tipN(()=>L("扑击或爪击捕猎，叼回本营交付。地图中的捕猎指令派族猫出动。","Pounce or claw to hunt. Bring prey home. Hunt on the map sends your Clan."));
         if(net.frame)receiveN(net.frame);
       }
       function rivalModel(u){
@@ -7287,12 +7293,16 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
         band.rotation.x=-Math.PI/2;band.position.y=.068;g.add(band);
         clanGroup.add(g);beginCatDay(c);u.cat=c;
       }
+      function haulN(counts){
+        return counts?counts.map((n,i)=>n?tracks[i]+'×'+n:'').filter(Boolean).join(' '):'';
+      }
       function receiveN(f){
         const mine=f[3][net.me*8],t=f[2][net.me],base=net.bases[net.me];
         const dx=base.x-mine[0]/100,dz=base.z-mine[1]/100,d=Math.hypot(dx,dz);
         elN('nClan').style.color=tints[net.me];
         elN('nClan').textContent=EN?(sides[net.me]+' · '+mine[2]+' HP · Camp '+t[3]):(sides[net.me]+'　生命 '+mine[2]+'　营地 '+t[3]);
         elN('nFood').textContent=EN?('Food '+t[2]+'/'+net.goal+' · Carrying '+mine[4]):('食物 '+t[2]+'/'+net.goal+'　携带 '+mine[4]);
+        if(mine[8])elN('nFood').textContent+=' · '+haulN(mine[8]);
         elN('nHome').textContent=EN?((d<4.5?'In camp':'Home '+compassName(Math.atan2(dx,-dz))+' '+Math.round(d)+' m')+' · '+ordersN[t[4]]+(t[4]==='raid'?' → '+sides[t[5]]:'')):((d<4.5?'已在本营':'本营 '+compassName(Math.atan2(dx,-dz))+' '+Math.round(d)+' m')+' · '+ordersN[t[4]]+(t[4]==='raid'?' → '+sides[t[5]]:''));
         elN('netDown').hidden=!!mine[2];
         if(!mine[2])elN('netDown').textContent=L('正在恢复，','Back in camp in ')+Math.ceil(mine[5]/20)+L(' 秒后回营','s');
@@ -7302,7 +7312,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           const row=f[3][u.j];
           u.tx=row[0]/100;u.tz=row[1]/100;
           if(!u.ready||!u.hp||Math.hypot(u.tx-u.x,u.tz-u.z)>6){u.x=u.tx;u.z=u.tz;}
-          u.hp=row[2];u.job=row[3];u.bag=row[4];u.ready=true;
+          u.hp=row[2];u.job=row[3];u.bag=row[4];u.preyType=quarry[row[7]];u.ready=true;
           if(!u.me)u.tag.textContent=sides[u.i]+' · '+(u.k?L(clanCats[u.k-1].cn,clanCats[u.k-1].name):displayNick(f[2][u.i][0]))+'　'+jobN[u.job]+' '+u.hp;
         }
         f[4].forEach((v,i)=>{
@@ -7347,7 +7357,7 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           if(!u.cat)rivalModel(u);
           const c=u.cat;c.mesh.visible=true;c.x=u.x;c.z=u.z;
           c.onlineJob=['defend','hunt','march',u.bag?'deliver':'back','battle','rush'][u.job]||'patrol';
-          c.task=u.job===1?'hunt':'patrol';c.carryMesh.visible=!!u.bag;
+          c.task=u.job===1?'hunt':'patrol';showCarry(c,u.bag?u.preyType:null);
           c.mesh.position.set(u.x,0,u.z);
           const target=step>dt*.22?Math.atan2(-dz,dx):c.heading;
           c.turnRate+=(THREE.MathUtils.clamp(angleDelta(c.heading,target)*9,-6,6)-c.turnRate)*ease;

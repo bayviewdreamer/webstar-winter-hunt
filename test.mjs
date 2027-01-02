@@ -86,3 +86,25 @@ try{
 }finally{
   await Promise.all(rooms.map(r=>r.leave()));child?.kill()
 }
+
+// Hunt from rest, capture exactly once and preserve species through delivery.
+for (const [method,kind,yaw] of [['claw',1,0],['dash',1,0],['dash',2,-Math.PI/2],['sneak',0,0]]){
+ const events=[],w=new World((...e)=>events.push(e)),p=w.cats[0]
+ w.setUser(0,'A')
+ for(const q of w.cats.slice(1))q.down=500,q.hp=0
+ Object.assign(p,{x:0,z:0})
+ const r=method==='dash'?5:1
+ const q={x:-Math.sin(yaw)*r,z:-Math.cos(yaw)*r,angle:0,type:kind,sleep:0,i:0}
+ w.prey=[q]
+ if(method==='sneak')w.command(0,'walk',[0,-1,1]);else w.command(0,method,yaw)
+ for(let i=0;i<7;i++)w.step()
+ const score=[10,15,25][kind]
+ assert.equal(p.bag,score,method+' missed')
+ const row=w.snapshot()[3][0]
+ assert.equal(row[7],kind);assert.equal(row[8][kind],1)
+ assert.equal(events.filter(v=>v[1]==='caught').length,1)
+ Object.assign(p,bases[0]);w.step();w.step()
+ assert.equal(p.bag,0);assert.equal(w.teams[0].food,score)
+ assert.equal(events.filter(v=>v[1]==='banked').length,1)
+}
+console.log('hunt OK')
