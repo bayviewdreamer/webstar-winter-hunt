@@ -4468,9 +4468,9 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
       }
       // Latch a world-space course for a held stick. Reusing the rotating
       // camera as the input basis on every frame would steer in circles.
-      const steering={angle:0,side:0,manual:0,back:false};
+      const steering={angle:0,side:0,manual:0,back:false,padYaw:null};
       function releaseCourse(){
-        steering.angle=steering.side=0;steering.back=false;
+        steering.angle=steering.side=0;steering.back=false;steering.padYaw=null;
       }
       function steerSolo(x,y,mag,dt){
         const s=steering;
@@ -4487,6 +4487,14 @@ body.trail-view #btn-crouch.active{box-shadow:0 0 0 2px #a0f7db,0 0 17px #7fdec0
           releaseCourse();s.back=true;return false;
         }
         s.back=false;
+        // Anchor one continuous thumb sweep to its starting heading. The
+        // camera can catch up without feeding rotation back into the stick.
+        if(joy.solo){
+          if(s.padYaw===null)s.padYaw=player.yaw;
+          const target=s.padYaw-(size<.035?0:a);
+          player.yaw+=angleDelta(player.yaw,target);
+          return true;
+        }
         const sign=Math.sign(a);
         if(size<.14){releaseCourse();return true;}
         if(sign!==s.side){
